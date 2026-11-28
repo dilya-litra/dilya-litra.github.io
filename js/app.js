@@ -558,36 +558,77 @@ function figs(list){
   return `<div class="figs">${list.map(([src, cap]) => `<figure><img src="${esc(src)}" alt="${esc(cap || '')}" loading="lazy" onerror="this.closest('figure').remove()">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`).join('')}</div>`;
 }
 const HCOL = ['#6B2633', '#7B5848', '#B5606C', '#9C6B5E', '#8A3A47', '#C98B93', '#5E3A33'];
-function heroesHtml(list){ return `<div class="heroes">${list.map(([n, t, img], i) => `<div class="hc" style="border-top-color:${HCOL[i % 7]}">${img ? `<img src="${esc(img)}" alt="${esc(n)}" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n)}</b>${t ? `<p>${esc(t)}</p>` : ''}</div>`).join('')}</div>`; }
+function heroesHtml(list){ return `<div class="heroes">${list.map(([n, t, img], i) => `<div class="hc" style="border-top-color:${HCOL[i % 7]}">${img ? `<img src="${esc(img)}" alt="${esc(n)}" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n)}</b>${t ? `<p>${hl(t)}</p>` : ''}</div>`).join('')}</div>`; }
+/* выделение розовым: названия «…», даты, имена героев */
+const MON = 'января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря';
+let HL_RE = null;
+function heroStems(L){
+  const out = new Set();
+  (L.blocks || []).forEach(b => b.items.forEach(it => (it.heroes || []).forEach(([n]) => {
+    String(n).replace(/\(.*?\)/g, ' ').split(/[\s,.\-–]+/).forEach(w => {
+      if (!/^[А-ЯЁ][а-яё]{3,}$/.test(w) || /(вич|вна|ична|чна)$/.test(w)) return;
+      out.add(w.length >= 5 && /[аяеёиоуыэюйь]$/.test(w) ? w.slice(0, -1) : w);
+    });
+  })));
+  return [...out].sort((a, b) => b.length - a.length);
+}
+function setHL(L){
+  const st = heroStems(L).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const parts = [
+    '«[^«»<>]{1,60}»',
+    '(?:\\d{1,2}(?:\\s\\(\\d{1,2}\\))?\\s(?:' + MON + ')(?:\\s\\d{4}(?:\\s(?:года|году|г\\.))?)?)',
+    '(?:\\d{4}(?:\\s?[–-]\\s?\\d{4})?(?:-е)?(?:\\s(?:года|году|годов|годах|годы|гг?\\.))?)'
+  ];
+  if (st.length) parts.push('(?<![А-ЯЁа-яё])(?:' + st.join('|') + ')[а-яё]{0,3}(?![а-яё])');
+  HL_RE = new RegExp(parts.join('|'), 'g');
+}
+function hl(t){
+  t = esc(t);
+  if (!HL_RE) return t;
+  const seen = new Set();
+  return t.replace(HL_RE, m => {
+    if (m[0] === '«') return m.split(/\s+/).length <= 4 ? `<span class="pk">${m}</span>` : m;
+    if (/^\d/.test(m)) return `<span class="pk">${m}</span>`;
+    const k = m.slice(0, 5); if (seen.has(k)) return m; seen.add(k);
+    return `<span class="pk">${m}</span>`;
+  });
+}
 function itemHtml(it){
-  if (it.p) { const m = it.p.match(/^((?:Действие|Песнь|Глава) [IVX\d]+\.(?: «[^»]+»\.)?|(?:Послесловие издателя|Заключение|Экспозиция и завязка|Развитие действия|Кульминация|Развязка)\.)\s/);
-    return m ? `<p><b class="lead">${esc(m[1])}</b> ${esc(it.p.slice(m[0].length))}</p>` : `<p>${esc(it.p)}</p>`; }
-  if (it.note) return `<div class="note">${esc(it.note)}</div>`;
+  if (it.p) { const m = it.p.match(/^((?:Действие|Песнь|Глава|Часть|Явление) (?:[IVX\d]+|первое|второе|третье|четвёртое|пятое)\.?(?: «[^»]+»\.?)?|(?:Послесловие издателя|Заключение|Экспозиция и завязка|Развитие действия|Кульминация|Развязка|Эпилог|Пролог|Рамка(?: \([^)]*\))?|Главные произведения|Время создания)[.:])\s/);
+    return m ? `<p><b class="lead">${esc(m[1])}</b> ${hl(it.p.slice(m[0].length))}</p>` : `<p>${hl(it.p)}</p>`; }
+  if (it.note) return `<div class="note">${hl(it.note)}</div>`;
   if (it.h3) return `<h3 class="h3">${esc(it.h3)}</h3>`;
   if (it.verse) return `<div class="verse">${esc(it.verse)}</div>`;
   if (it.quote) return `<div class="quote">${esc(it.quote)}</div>`;
   if (it.figs) return figs(it.figs);
   if (it.heroes) return heroesHtml(it.heroes);
-  if (it.list) return `<ul class="blist">${it.list.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-  if (it.steps) return `<ol class="bsteps">${it.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;
-  if (it.terms) return `<div class="terms">${it.terms.map(([t, d, e]) => `<div class="term"><b>${esc(t)}</b>${d ? `<p>${esc(d)}</p>` : ''}${e ? `<p class="ex"><span>Пример:</span> ${esc(e)}</p>` : ''}</div>`).join('')}</div>`;
+  if (it.list) return `<ul class="blist">${it.list.map(x => `<li>${hl(x)}</li>`).join('')}</ul>`;
+  if (it.steps) return `<ol class="bsteps">${it.steps.map(x => `<li>${hl(x)}</li>`).join('')}</ol>`;
+  if (it.terms) return `<div class="terms">${it.terms.map(([t, d, e]) => `<div class="term"><b>${esc(t)}</b>${d ? `<p>${hl(d)}</p>` : ''}${e ? `<p class="ex"><span>Пример:</span> ${esc(e)}</p>` : ''}</div>`).join('')}</div>`;
   if (it.table) return `<div class="tbl"><table><thead><tr>${it.table.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${it.table.rows.map(r => `<tr>${r.map((c, i) => i ? `<td>${esc(c)}</td>` : `<th scope="row">${esc(c)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   return '';
 }
 function notesHtml(L){
-  return `
-  <div id="konspekt">
+  setHL(L);
+  const out = `
+  <div id="konspekt" class="paper">
   <div class="print-only print-head"><b>dilya.litra</b> · литература к ЕНТ</div>
   <h1 class="print-only print-title">${esc(L.title)}</h1>
   <p class="print-only print-sub">${esc(L.author)} · ${esc(L.subtitle)}</p>
+  <img class="pk-top" src="mascot/read.svg" alt="" aria-hidden="true">
+  <h1 class="pk-title">${esc(L.title)}</h1>
+  <p class="pk-sub">${esc(L.author)}${L.subtitle ? ' · ' + esc(L.subtitle) : ''}</p>
   ${L.facts ? `<div class="facts">${L.facts.map(([k, v]) => `<div class="card"><p class="label">${esc(k)}</p><p>${esc(v)}</p></div>`).join('')}</div>` : ''}
-  ${(L.blocks || []).map(b => `<section class="card notes"><h2 class="h2">${esc(b.h)}</h2>${b.items.map(itemHtml).join('')}</section>`).join('')}
+  ${(L.blocks || []).map((b, bi) => `<section class="card notes">${bi % 3 === 2 ? `<img class="pk-m ${(bi / 3 | 0) % 2 ? 'l' : 'r'}" src="mascot/${['think', 'wow', 'star', 'happy'][(bi / 3 | 0) % 4]}.svg" alt="" aria-hidden="true">` : ''}<h2 class="h2">${esc(b.h)}</h2>${b.items.map(itemHtml).join('')}</section>`).join('')}
+  <div class="pk-end"><img src="mascot/love.svg" alt="" aria-hidden="true"><p>Конспект прочитан! Ты умница 💗<br>Теперь проверь себя в тесте.</p></div>
   </div>
   <div class="noprint notefoot">
     <button class="btn btn-light" id="print">Скачать конспект (PDF)</button>
     <button class="btn btn-dark" id="read">Прочитала → Тест</button>
     <p>Чтобы сохранить PDF: в окне печати в поле «Принтер» выбери «Сохранить как PDF» и нажми «Сохранить». Бумага не нужна, файл просто сохранится.</p>
   </div>`;
+  HL_RE = null;
+  return out;
 }
 
 /* =========================================================

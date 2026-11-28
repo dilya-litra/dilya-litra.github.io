@@ -1,0 +1,134 @@
+/* ===== Конспект в стиле PDF dilya.litra: розовая бумага с рукописью ===== */
+#konspekt.paper{
+  display:block;
+  background:#F7E6E8 url(../img/paper.jpg) repeat-y center top/100% auto;
+  border-radius:6px;
+  padding:44px 56px 48px;
+  box-shadow:0 2px 0 rgba(255,255,255,.6) inset,0 10px 30px rgba(91,46,40,.10);
+  color:#111;
+  font-family:Arial,'Liberation Sans','Helvetica Neue',sans-serif;
+}
+#konspekt.paper .pk-title{
+  display:block !important;
+  margin:0 0 6px;text-align:center;
+  font-family:'Comfortaa',var(--sans);font-weight:700;
+  font-size:34px;line-height:1.15;letter-spacing:.02em;text-transform:uppercase;
+  color:#F06BBE;
+}
+#konspekt.paper .pk-sub{display:block !important;margin:0 0 26px;text-align:center;font-weight:700;font-style:italic;font-size:16px;color:#333}
+#konspekt.paper .print-head{display:none !important}
+
+/* карточки исчезают: всё как на листе бумаги */
+#konspekt.paper .card,
+#konspekt.paper .facts .card{background:transparent !important;border:0 !important;box-shadow:none !important;padding:0 !important;border-radius:0}
+#konspekt.paper .notes{margin:0 0 26px}
+
+/* РОД: Лирика. ЖАНР: … */
+#konspekt.paper .facts{display:block;margin:0 0 26px}
+#konspekt.paper .facts .card{display:block;margin:0 0 4px}
+#konspekt.paper .facts .card p{display:inline;margin:0;font-size:17px;line-height:1.6;font-weight:700;color:#111}
+#konspekt.paper .facts .label{font-style:italic;text-transform:uppercase;letter-spacing:0;color:#111}
+#konspekt.paper .facts .label::after{content:': '}
+
+/* подзаголовки: заглавными, по центру */
+#konspekt.paper .h2{
+  margin:0 0 14px;text-align:center;
+  font-family:'Open Sans',Arial,sans-serif;font-weight:700;font-size:21px;line-height:1.3;
+  text-transform:uppercase;color:#111;
+}
+#konspekt.paper .h3{margin:18px 0 0;font-family:'Open Sans',Arial,sans-serif;font-weight:700;font-size:18px;text-transform:uppercase;color:#111}
+
+/* основной текст: чёрный, жирный, по ширине */
+#konspekt.paper .notes p{margin:0 0 10px;font-size:17px;line-height:1.65;font-weight:700;text-align:justify;hyphens:auto;color:#111}
+#konspekt.paper .notes > * + *{margin-top:10px !important}
+#konspekt.paper .lead{color:#111;font-style:italic;text-transform:uppercase}
+
+/* стихи: курсив, по центру, в два столбика на широком экране */
+#konspekt.paper .verse{
+  background:transparent;border:0;border-radius:0;padding:4px 0;
+  font-family:'Open Sans',Arial,sans-serif;font-style:italic;font-weight:400;
+  font-size:18px;line-height:1.7;text-align:center;color:#222;
+  column-count:2;column-gap:40px;
+}
+#konspekt.paper .quote{background:transparent;border:0;padding:0 6%;font-family:Arial,sans-serif;font-weight:700;font-style:italic;font-size:17px;text-align:center;color:#111}
+
+/* списки, понятия, анализ: курсив */
+#konspekt.paper .blist,#konspekt.paper .bsteps li{font-size:17px;line-height:1.6;font-weight:700;font-style:italic;color:#111}
+#konspekt.paper .blist li::marker{color:#111}
+#konspekt.paper .bsteps li::before{background:transparent;color:#111;border:2px solid #111;width:24px;height:24px;font-style:normal}
+#konspekt.paper .terms{display:block}
+#konspekt.paper .term{background:transparent;border:0;padding:0;margin:0 0 8px;border-radius:0}
+#konspekt.paper .term b{display:inline;font-family:Arial,sans-serif;font-size:17px;font-style:italic;text-transform:uppercase;color:#111}
+#konspekt.paper .term b::after{content:': '}
+#konspekt.paper .term p{display:inline;margin:0 !important;font-size:17px !important;font-weight:700;font-style:italic;color:#111}
+#konspekt.paper .term .ex{display:block;color:#333}
+#konspekt.paper .term .ex span{color:#333;font-size:13px}
+#konspekt.paper .note{background:rgba(255,255,255,.45);border:2px dashed #E7A9C4;border-radius:10px;color:#111;font-weight:700;font-style:italic}
+
+/* герои */
+#konspekt.paper .heroes{display:block}
+#konspekt.paper .hc{background:transparent;border:0 !important;padding:0;margin:0 0 12px;border-radius:0}
+#konspekt.paper .hc img{display:none}
+#konspekt.paper .hc b{font-family:Arial,sans-serif;font-size:17px;font-style:italic;text-transform:uppercase;color:#111}
+#konspekt.paper .hc b::after{content:'.'}
+#konspekt.paper .hc p{display:inline;margin:0;font-size:17px;line-height:1.65;font-weight:700;color:#111}
+#konspekt.paper .figs{display:none}
+
+/* таблицы */
+#konspekt.paper .tbl{border-color:#C9A4AE;background:rgba(255,255,255,.5)}
+#konspekt.paper .tbl thead th{background:#F06BBE;color:#fff}
+#konspekt.paper .tbl tbody th{background:transparent;color:#111}
+#konspekt.paper .tbl tbody tr:nth-child(even) td{background:rgba(255,255,255,.35)}
+#konspekt.paper .tbl td{color:#111;font-weight:600}
+
+/* тёмная тема: лист остаётся бумажным */
+[data-theme="dark"] #konspekt.paper{background-color:#F7E6E8}
+[data-theme="dark"] #konspekt.paper *{color:#111}
+[data-theme="dark"] #konspekt.paper .pk-title{color:#F06BBE}
+[data-theme="dark"] #konspekt.paper .tbl thead th{color:#fff}
+
+@media (max-width:700px){
+  #konspekt.paper{padding:28px 18px 30px;border-radius:4px}
+  #konspekt.paper .pk-title{font-size:25px}
+  #konspekt.paper .verse{column-count:1;font-size:16.5px}
+  #konspekt.paper .notes p,#konspekt.paper .facts .card p,#konspekt.paper .term p,#konspekt.paper .term b,#konspekt.paper .hc p,#konspekt.paper .hc b,#konspekt.paper .blist,#konspekt.paper .bsteps li{font-size:16px}
+  #konspekt.paper .notes p{text-align:left}
+  #konspekt.paper .h2{font-size:18px}
+}
+
+@media print{
+  #konspekt.paper{background:#F7E6E8 url(../img/paper.jpg) repeat-y center top/100% auto !important;box-shadow:none;padding:12mm 14mm;border-radius:0}
+  #konspekt.paper .pk-title{font-size:22pt}
+  #konspekt.paper .notes p,#konspekt.paper .facts .card p,#konspekt.paper .term p,#konspekt.paper .hc p{font-size:12pt}
+  #konspekt.paper .verse{font-size:12pt;break-inside:avoid}
+  #konspekt.paper .h2{font-size:14pt}
+  #konspekt.paper .print-title,#konspekt.paper .print-sub{display:none !important}
+}
+
+/* розовые выделения: названия, даты, имена героев, вводные слова */
+#konspekt.paper .pk,
+#konspekt.paper .lead,
+#konspekt.paper .term b,
+#konspekt.paper .hc b,
+#konspekt.paper .facts .label{color:#D4508F;font-weight:700}
+#konspekt.paper .lead{font-style:normal;text-transform:none}
+#konspekt.paper .h2,#konspekt.paper .h3{color:#D4508F}
+[data-theme="dark"] #konspekt.paper .pk,[data-theme="dark"] #konspekt.paper .lead,[data-theme="dark"] #konspekt.paper .term b,[data-theme="dark"] #konspekt.paper .hc b,[data-theme="dark"] #konspekt.paper .facts .label,[data-theme="dark"] #konspekt.paper .h2,[data-theme="dark"] #konspekt.paper .h3{color:#D4508F}
+#konspekt.paper .facts .card p.label{color:#D4508F}
+
+/* маскот Диля на листе конспекта */
+#konspekt.paper{position:relative}
+#konspekt.paper .pk-top{position:absolute;top:-34px;right:18px;width:96px;height:auto;transform:rotate(6deg);filter:drop-shadow(0 4px 8px rgba(91,46,40,.15));pointer-events:none}
+#konspekt.paper .pk-m{width:84px;height:auto;margin:0 0 6px 14px;float:right;shape-outside:circle(50%);filter:drop-shadow(0 3px 6px rgba(91,46,40,.12))}
+#konspekt.paper .pk-m.l{float:left;margin:0 14px 6px 0}
+#konspekt.paper .notes::after{content:'';display:block;clear:both}
+#konspekt.paper .pk-end{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:10px}
+#konspekt.paper .pk-end img{width:92px;height:auto}
+#konspekt.paper .pk-end p{margin:0;font-weight:700;font-style:italic;font-size:17px;line-height:1.5;color:#D4508F}
+@media (max-width:700px){
+  #konspekt.paper .pk-top{width:66px;top:-24px;right:8px}
+  #konspekt.paper .pk-m{width:62px}
+  #konspekt.paper .pk-end img{width:70px}
+  #konspekt.paper .pk-end p{font-size:15px}
+}
+@media print{#konspekt.paper .pk-top,#konspekt.paper .pk-m,#konspekt.paper .pk-end img{filter:none}}
