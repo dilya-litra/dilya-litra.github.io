@@ -96,13 +96,24 @@
   #konspekt.paper .h2{font-size:18px}
 }
 
+@page{size:A4;margin:0}
 @media print{
-  #konspekt.paper{background:#F7E6E8 url(../img/paper.jpg) repeat-y center top/100% auto !important;box-shadow:none;padding:12mm 14mm;border-radius:0}
+  html,body{background:#F7E6E8 url(../img/paper.jpg) repeat-y center top/100% auto !important}
+  #konspekt.paper{background:transparent !important;box-shadow:none;border-radius:0;padding:14mm 17mm 12mm;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  #konspekt.paper .card,#konspekt.paper .notes{break-inside:auto !important;margin-bottom:6mm}
+  #konspekt.paper .h2{break-after:avoid}
   #konspekt.paper .pk-title{font-size:22pt}
-  #konspekt.paper .notes p,#konspekt.paper .facts .card p,#konspekt.paper .term p,#konspekt.paper .hc p{font-size:12pt}
+  #konspekt.paper .notes p,#konspekt.paper .facts .card p,#konspekt.paper .term p,#konspekt.paper .term b,#konspekt.paper .hc p,#konspekt.paper .hc b,#konspekt.paper .blist,#konspekt.paper .bsteps li{font-size:12pt}
   #konspekt.paper .verse{font-size:12pt;break-inside:avoid}
   #konspekt.paper .h2{font-size:14pt}
   #konspekt.paper .print-title,#konspekt.paper .print-sub{display:none !important}
+  #konspekt.paper .pk-top{top:9mm;right:12mm;width:78px;transform:rotate(6deg)}
+  #konspekt.paper .h3{break-after:avoid}
+  #konspekt.paper .tbl thead th{background:#F06BBE !important;color:#fff !important}
+  #konspekt.paper .tbl{background:rgba(255,255,255,.55) !important}
+  #konspekt.paper .term,#konspekt.paper .hc,#konspekt.paper .pk-end,#konspekt.paper .pk-m{break-inside:avoid}
+  #konspekt.paper .tbl table{min-width:0}
+  .chatfab,[class*="chat-fab"],[class*="dilya-fab"]{display:none !important}
 }
 
 /* розовые выделения: названия, даты, имена героев, вводные слова */
@@ -131,4 +142,4 @@
   #konspekt.paper .pk-end img{width:70px}
   #konspekt.paper .pk-end p{font-size:15px}
 }
-@media print{#konspekt.paper .pk-top,#konspekt.paper .pk-m,#konspekt.paper .pk-end img{filter:none}}
+

@@ -541,7 +541,7 @@ function renderLesson(id, tab){
   if (tab === 'video') document.getElementById('watched').addEventListener('click', () => { prog(L.id).video = true; save(); sfx('right'); location.hash = '#/lesson/' + L.id + '/notes'; });
   else {
     document.getElementById('read').addEventListener('click', () => { prog(L.id).notes = true; save(); sfx('right'); location.hash = '#/lesson/' + L.id + '/test'; });
-    document.getElementById('print').addEventListener('click', () => window.print());
+    document.getElementById('print').addEventListener('click', () => { const a = document.createElement('a'); a.href = 'pdf/' + L.id + '.pdf'; a.download = 'dilya.litra ' + L.title.replace(/[«»:"/\\?*|<>]/g, '') + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); });
   }
 }
 function videoHtml(L, p){
@@ -617,7 +617,7 @@ function notesHtml(L){
   <p class="print-only print-sub">${esc(L.author)} · ${esc(L.subtitle)}</p>
   <img class="pk-top" src="mascot/read.svg" alt="" aria-hidden="true">
   <h1 class="pk-title">${esc(L.title)}</h1>
-  <p class="pk-sub">${esc(L.author)}${L.subtitle ? ' · ' + esc(L.subtitle) : ''}</p>
+  <p class="pk-sub">${esc(L.author)}${L.subtitle && L.subtitle.toLowerCase() !== String(L.author).toLowerCase() ? ' · ' + esc(L.subtitle) : ''}</p>
   ${L.facts ? `<div class="facts">${L.facts.map(([k, v]) => `<div class="card"><p class="label">${esc(k)}</p><p>${esc(v)}</p></div>`).join('')}</div>` : ''}
   ${(L.blocks || []).map((b, bi) => `<section class="card notes">${bi % 3 === 2 ? `<img class="pk-m ${(bi / 3 | 0) % 2 ? 'l' : 'r'}" src="mascot/${['think', 'wow', 'star', 'happy'][(bi / 3 | 0) % 4]}.svg" alt="" aria-hidden="true">` : ''}<h2 class="h2">${esc(b.h)}</h2>${b.items.map(itemHtml).join('')}</section>`).join('')}
   <div class="pk-end"><img src="mascot/love.svg" alt="" aria-hidden="true"><p>Конспект прочитан! Ты умница 💗<br>Теперь проверь себя в тесте.</p></div>
@@ -625,7 +625,7 @@ function notesHtml(L){
   <div class="noprint notefoot">
     <button class="btn btn-light" id="print">Скачать конспект (PDF)</button>
     <button class="btn btn-dark" id="read">Прочитала → Тест</button>
-    <p>Чтобы сохранить PDF: в окне печати в поле «Принтер» выбери «Сохранить как PDF» и нажми «Сохранить». Бумага не нужна, файл просто сохранится.</p>
+    <p>Конспект скачается готовым PDF-файлом: с розовым фоном и Дилей, как на сайте.</p>
   </div>`;
   HL_RE = null;
   return out;
