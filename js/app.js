@@ -560,7 +560,7 @@ function figs(list){
 const HCOL = ['#6B2633', '#7B5848', '#B5606C', '#9C6B5E', '#8A3A47', '#C98B93', '#5E3A33'];
 function heroesHtml(list){ return `<div class="heroes">${list.map(([n, t, img], i) => `<div class="hc" style="border-top-color:${HCOL[i % 7]}">${img ? `<img src="${esc(img)}" alt="${esc(n)}" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n)}</b>${t ? `<p>${hl(t)}</p>` : ''}</div>`).join('')}</div>`; }
 /* выделение розовым: названия «…», даты, имена героев */
-const MON = 'января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря';
+const MON_RX = 'января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря';
 let HL_RE = null;
 function heroStems(L){
   const out = new Set();
@@ -576,7 +576,7 @@ function setHL(L){
   const st = heroStems(L).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const parts = [
     '«[^«»<>]{1,60}»',
-    '(?:\\d{1,2}(?:\\s\\(\\d{1,2}\\))?\\s(?:' + MON + ')(?:\\s\\d{4}(?:\\s(?:года|году|г\\.))?)?)',
+    '(?:\\d{1,2}(?:\\s\\(\\d{1,2}\\))?\\s(?:' + MON_RX + ')(?:\\s\\d{4}(?:\\s(?:года|году|г\\.))?)?)',
     '(?:\\d{4}(?:\\s?[–-]\\s?\\d{4})?(?:-е)?(?:\\s(?:года|году|годов|годах|годы|гг?\\.))?)'
   ];
   if (st.length) parts.push('(?<![А-ЯЁа-яё])(?:' + st.join('|') + ')[а-яё]{0,3}(?![а-яё])');
