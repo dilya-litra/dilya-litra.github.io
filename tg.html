@@ -80,7 +80,7 @@ input.inp:focus{outline:none;border-color:#E8A6B0}
 .day em{font-style:normal;font-size:10px;height:12px}
 .day.sel{background:var(--c);border-color:#5A1E2A;color:#fff}.day.sel b{color:#fff}
 .day.off{opacity:.5}
-.path{display:flex;flex-direction:column;align-items:center;gap:48px;padding:40px 0 30px}
+.path{display:flex;flex-direction:column;align-items:center;gap:40px;padding:40px 0 30px}
 .nw{position:relative;display:flex;flex-direction:column;align-items:center}
 .node{width:70px;height:64px;border-radius:50%;border:0;font-size:24px;font-weight:900;background:#E3D3CE;color:#B9A29C;box-shadow:0 7px 0 #CDB9B3}
 .node.done{background:var(--c);color:#fff;box-shadow:0 7px 0 #5A1E2A}
@@ -201,14 +201,29 @@ const MON = ['января','февраля','марта','апреля','мая
 const human = (d) => d.getDate() + ' ' + MON[d.getMonth()];
 
 /* ---------- генерация плана ---------- */
+/* вес произведения: роман 3, повесть и пьеса 2, рассказ 1, стихи, басни, мифы и теория 0.5 */
+const HEAVY = new Set(['onegin','geroy','dushi','vim','pin','oblomov','zhivago','detiarbata','plaha','hobbit']);
+const MID = new Set(['nedorosl','gore','ruslan','dochka','revizor','bednye','olesya','braslet','snegur','bespr','myzamyatin','sotnikov','zorizdes','terkin','romeo','starshysyn','utinaya','asya','shchelkunchik','snezhkoroleva','pervuchitel','kladovaya','mcyri','alyeparusa','dama']);
+function weightOf(l) {
+  if (HEAVY.has(l.id)) return 3;
+  if (MID.has(l.id)) return 2;
+  if (l.i <= 6 || MYTH.has(l.id) || isLyric(l) || /Басни/.test(l.title)) return 0.5;
+  return 1;
+}
+const isProse = (l) => weightOf(l) >= 1;
+const WEEK_CAP = 6; // спокойная неделя: примерно 3 рассказа, 1 повесть и пара стихов
+
 function buildPlan() {
   const t0 = today();
-  let end = S.ent ? parse(S.ent) : addDays(t0, 7 * 24);
+  let end = S.ent ? parse(S.ent) : addDays(t0, 7 * 26);
   if (end - t0 < 21 * 864e5) end = addDays(t0, 21);
   const lastStudy = addDays(end, -8); // последняя неделя только пробники
   const pat = PATTERN[S.days] || PATTERN[5];
-  const dates = [];
-  for (let d = new Date(t0); d <= lastStudy; d = addDays(d, 1)) if (pat.includes(d.getDay())) dates.push(dkey(d));
+  // учебные недели: дни по выбранному графику, от сегодня до недели пробников
+  const weekDays = {};
+  for (let d = new Date(t0); d <= lastStudy; d = addDays(d, 1)) if (pat.includes(d.getDay())) { const w = dkey(monday(d)); (weekDays[w] = weekDays[w] || []).push(dkey(d)); }
+  const wkeys = Object.keys(weekDays).sort();
+  const fullDays = pat.length;
   const weakTheory = !!S.hard[2], weakLyric = !!S.hard[3], weakHero = !!S.hard[1];
   const wrong = new Set(Object.entries(S.diag).filter(([k, v]) => !v).map(([k]) => k));
   const items = LS.map((l) => {
@@ -217,32 +232,54 @@ function buildPlan() {
     const weak = (weakTheory && l.i <= 6) || (weakLyric && isLyric(l));
     const tasks = st === 3 ? ['video', 'notes', 'test'] : st === 2 ? ['notes', 'test'] : ['test'];
     if (weak || (weakHero && st !== 1)) tasks.push('review');
-    const cost = { video: 20, notes: 20, test: 20, review: 10 };
-    return { id: l.id, st, weak, tasks, cost: tasks.reduce((a, k) => a + cost[k], 0) };
+    const w = weightOf(l) * (st === 1 ? 0.4 : st === 2 ? 0.7 : 1);
+    return { id: l.id, st, weak, tasks, w, prose: isProse(l) };
   });
-  const total = items.reduce((a, x) => a + x.cost, 0);
-  const n = Math.max(1, dates.length);
-  const need = Math.ceil(total / n);
-  let acc = 0; const days = {};
+  const totalW = items.reduce((a, x) => a + x.w, 0);
+  const capW = wkeys.reduce((a, w) => a + WEEK_CAP * Math.min(1, weekDays[w].length / fullDays), 0);
+  const ratio = Math.max(1, totalW / Math.max(1, capW)); // >1: не помещается спокойно
+  // раскладываем произведения по неделям: каждая неделя получает свою долю, без перегруза в конце
+  const caps = wkeys.map((w) => WEEK_CAP * Math.min(1, weekDays[w].length / fullDays));
+  const capSum = caps.reduce((a, x) => a + x, 0) || 1;
+  const bounds = []; let cum = 0; caps.forEach((c) => { cum += (c / capSum) * totalW; bounds.push(cum); });
+  const weeks = {}; let accW = 0, wi = 0;
   items.forEach((it) => {
-    const per = it.cost / it.tasks.length;
-    it.tasks.forEach((k) => {
-      const di = Math.min(n - 1, Math.floor((acc / total) * n));
-      const dk = dates[di] || dkey(t0);
-      (days[dk] = days[dk] || []).push(it.id + ':' + k);
-      acc += per;
-    });
+    const mid = accW + it.w / 2;
+    while (wi < wkeys.length - 1 && mid > bounds[wi]) wi++;
+    (weeks[wkeys[wi]] = weeks[wkeys[wi]] || []).push(it);
+    accW += it.w;
   });
-  const weeks = {};
-  Object.keys(days).forEach((dk) => { const w = dkey(monday(parse(dk))); (weeks[w] = weeks[w] || new Set()); days[dk].forEach((t) => weeks[w].add(t.split(':')[0])); });
-  const wk = {}; Object.keys(weeks).sort().forEach((w) => { wk[w] = [...weeks[w]]; });
-  return { days, weeks: wk, need, minutes: TIMES[S.time], end: dkey(end), start: dkey(t0), studyDays: n, total, known: items.filter((x) => x.st === 1).length, fresh: items.filter((x) => x.st === 3).length };
+  // внутри недели: задания по дням, большое произведение растягивается на несколько дней, пересказ на следующий день
+  const COST = { video: 20, notes: 25, test: 15, review: 10, retell: 10 };
+  const days = {}; const wk = {}; const load2 = {};
+  wkeys.forEach((w) => {
+    const its = weeks[w] || []; wk[w] = its.map((x) => x.id); load2[w] = its.reduce((a, x) => a + x.w, 0);
+    const ds = weekDays[w]; const n = ds.length; if (!its.length) return;
+    const seq = [];
+    its.forEach((it) => { it.tasks.forEach((k) => seq.push({ t: it.id + ':' + k, c: COST[k] * (it.w >= 2 && k !== 'test' ? 1.6 : 1), id: it.id })); });
+    const tot = seq.reduce((a, x) => a + x.c, 0); let acc = 0; const lastDay = {};
+    seq.forEach((x) => { const di = Math.min(n - 1, Math.floor((acc / tot) * n)); (days[ds[di]] = days[ds[di]] || []).push(x.t); lastDay[x.id] = di; acc += x.c; });
+    its.filter((it) => it.prose).forEach((it) => { const di = Math.min(n - 1, lastDay[it.id] + 1); (days[ds[di]] = days[ds[di]] || []).push(it.id + ':retell'); });
+  });
+  const allDays = Object.keys(days);
+  const mins = allDays.map((k) => days[k].reduce((a, t) => a + COST[t.split(':')[1]], 0));
+  const need = Math.round(mins.reduce((a, x) => a + x, 0) / Math.max(1, allDays.length));
+  return { days, weeks: wk, load: load2, ratio, need, minutes: TIMES[S.time], end: dkey(end), start: dkey(t0), studyDays: allDays.length, known: items.filter((x) => x.st === 1).length, fresh: items.filter((x) => x.st === 3).length };
 }
 
 /* ---------- помощники ---------- */
+// видеоурок показывается в плане только когда у урока есть ссылка на видео в data.js
+const visible = (t) => { const [id, k] = t.split(':'); return k !== 'video' || !!(lessonById(id) || {}).video; };
+const dayTasks = (k) => (S.plan.days[k] || []).filter(visible);
+function weekSummary(ids) {
+  const big = ids.filter((id) => isProse(lessonById(id))).length, small = ids.length - big;
+  const f = (n, a, b, c) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+  return [big ? f(big, 'произведение', 'произведения', 'произведений') : '', small ? f(small, 'короткая тема', 'короткие темы', 'коротких тем') : ''].filter(Boolean).join(' и ');
+}
+const loadLabel = (x) => x <= 4.5 ? '🌿 легкая' : x <= 7.5 ? '🌸 спокойная' : '🔥 плотная';
 const lessonById = (id) => LS.find((l) => l.id === id);
-const TASKN = { video: ['🎬', 'Видеоурок'], notes: ['📒', 'Конспект'], test: ['✅', 'Тест в формате ЕНТ'], review: ['🩹', 'Повторение слабой темы'] };
-const TASKR = { video: 'video', notes: 'notes', test: 'test', review: 'test' };
+const TASKN = { video: ['🎬', 'Видеоурок'], notes: ['📒', 'Конспект'], test: ['✅', 'Тест в формате ЕНТ'], review: ['🩹', 'Повторение слабой темы'], retell: ['🗣️', 'Пересказ куратору'] };
+const TASKR = { video: 'video', notes: 'notes', test: 'test', review: 'test', retell: 'notes' };
 function streak() {
   let s = 0; let d = today();
   if (!S.doneDays[dkey(d)]) d = addDays(d, -1);
@@ -250,7 +287,7 @@ function streak() {
   return s;
 }
 function lessonState(id) {
-  const all = []; Object.values(S.plan.days).forEach((arr) => arr.forEach((t) => { if (t.startsWith(id + ':')) all.push(t); }));
+  const all = []; Object.values(S.plan.days).forEach((arr) => arr.forEach((t) => { if (t.startsWith(id + ':') && visible(t)) all.push(t); }));
   const d = all.filter((t) => S.done[t]).length;
   return !all.length ? 'lock' : d === all.length ? 'done' : d ? 'part' : 'lock';
 }
@@ -342,7 +379,7 @@ V.s4 = () => {
 V.ready = () => {
   const P = S.plan, ok = Object.values(S.diag).filter(Boolean).length;
   const weeks = Object.keys(P.weeks).length;
-  const over = P.need > P.minutes * 1.15;
+  const over = P.ratio > 1.1;
   return `${TOP}<div class="scr">
   <div class="card center" style="display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 40px rgba(107,38,51,.08)">
     <img src="${M.star}" alt="" style="width:120px;height:120px;object-fit:contain">
@@ -356,11 +393,11 @@ V.ready = () => {
       <div class="tile"><b>🆕 ${P.fresh}</b><span>изучить с нуля</span></div>
     </div>
     <div class="tile" style="align-self:stretch;background:var(--rose)"><b>⭐ ${ok} из ${DIAG.length}</b><span>мини-тест</span></div>
-    ${over ? `<div class="warn" style="align-self:stretch">Чтобы успеть всё до ЕНТ, нужно около ${P.need} минут в день, а ты выбрала ${TIMEL[S.time]}. Можно добавить время или дни, и я пересоберу план.</div>` : ''}
+    ${over ? `<div class="warn" style="align-self:stretch">До ЕНТ осталось мало недель, поэтому неделя получится плотнее спокойной нормы примерно на ${Math.round((P.ratio - 1) * 100)}%. Чтобы было легче, можно добавить дней в неделю: тогда задания разойдутся ровнее.</div>` : `<div class="fb ok" style="align-self:stretch">Спокойный темп: 3-5 произведений и несколько коротких тем в неделю 💗</div>`}
     <p class="small" style="margin:2px 0 0">Последняя неделя перед ЕНТ (с ${human(addDays(parse(P.end), -7))}) только для пробников. План пересобирается, если что-то пошло не так.</p>
   </div>
   <button class="dbtn" data-go="home">Смотреть мой план</button>
-  ${over ? `<button class="dbtn light" data-go="s1">Изменить время</button>` : ''}
+  ${over ? `<button class="dbtn light" data-go="s1">Изменить дни и время</button>` : ''}
 </div>`;
 };
 
@@ -373,19 +410,19 @@ V.home = () => {
   const P = S.plan; const { sel, list } = weekDays();
   const wkey = dkey(list[0]); const wl = (P.weeks[wkey] || []);
   const wn = Object.keys(P.weeks).sort().indexOf(wkey) + 1;
-  const tasks = P.days[sel] || [];
+  const tasks = dayTasks(sel);
   const cur = wl.find((id) => lessonState(id) !== 'done');
   const offs = [0, 46, 60, 30, -20, -56, -40, 0, 40];
   const isPast = parse(sel) < today();
   return `${TOP}<div class="scr nav">
   <div class="pills"><span style="color:#C2410C">🔥 ${streak()}</span><span style="color:#2A6FA0">❄️ 0</span><span>⚡ ${S.xp}</span></div>
-  <div class="banner"><div><p>мой план · ${wn > 0 ? 'неделя ' + wn : 'вне плана'}</p><h3>${wl.length ? wl.slice(0, 3).map((id) => esc(lessonById(id).title)).join(', ') + (wl.length > 3 ? ' и еще ' + (wl.length - 3) : '') : 'На этой неделе отдых или пробники'}</h3></div><button data-go="plan" aria-label="Весь план">☰</button></div>
-  <div class="days">${list.map((d) => { const k = dkey(d); const has = (P.days[k] || []).length; const allD = has && P.days[k].every((t) => S.done[t]); return `<button class="day ${k === sel ? 'sel' : ''} ${!has && d.getDay() !== 6 ? 'off' : ''}" data-day="${k}">${WD[d.getDay()]}<b>${d.getDate()}</b><em>${d.getDay() === 6 ? '🎓' : allD ? '✓' : has ? '•' : ''}</em></button>`; }).join('')}</div>
+  <div class="banner"><div><p>мой план · ${wn > 0 ? 'неделя ' + wn : 'вне плана'}</p><h3>${wl.length ? weekSummary(wl) + ' · ' + loadLabel(P.load[wkey] || 0) : 'На этой неделе отдых или пробники'}</h3></div><button data-go="plan" aria-label="Весь план">☰</button></div>
+  <div class="days">${list.map((d) => { const k = dkey(d); const has = dayTasks(k).length; const allD = has && dayTasks(k).every((t) => S.done[t]); return `<button class="day ${k === sel ? 'sel' : ''} ${!has && d.getDay() !== 6 ? 'off' : ''}" data-day="${k}">${WD[d.getDay()]}<b>${d.getDate()}</b><em>${d.getDay() === 6 ? '🎓' : allD ? '✓' : has ? '•' : ''}</em></button>`; }).join('')}</div>
   ${wl.length ? `<div class="path">${wl.map((id, i) => { const st = lessonState(id); const c = id === cur; return `<div class="nw" style="transform:translateX(${offs[i % offs.length]}px)">${c ? `<img class="cat" src="${M.happy}" alt=""><span class="bub">${dkey(today()) === sel ? 'СЕГОДНЯ' : 'ДАЛЬШЕ'}</span>` : ''}<button class="node ${c ? 'cur' : st}" data-lesson="${id}">${st === 'done' ? '✓' : '★'}</button><span class="nm">${esc(lessonById(id).title)}</span></div>`; }).join('')}
     <div class="nw" style="margin-top:14px"><button class="node zach" data-go="zach">🎓</button><span class="nm">Суббота: зачет</span></div></div>` : ''}
   <div class="card" style="padding:12px 14px;margin-top:22px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><b style="font-family:var(--serif);font-size:22px;color:var(--ink)">${dkey(today()) === sel ? 'Сегодня' : WD[parse(sel).getDay()] + ', ' + human(parse(sel))}</b><span style="font-size:12px;font-weight:700;color:var(--label)">${tasks.filter((t) => S.done[t]).length} из ${tasks.length}</span></div>
-    ${tasks.length ? tasks.map((t) => { const [id, k] = t.split(':'); const l = lessonById(id); const d = !!S.done[t]; return `<div class="task ${d ? 'done' : ''}"><button class="ck ${d ? 'on' : ''}" data-done="${t}" aria-label="Отметить">${d ? '✓' : ''}</button><div class="tt"><b>${TASKN[k][0]} ${TASKN[k][1]}</b><span>${esc(l.title)}</span></div><button class="go" data-open="${id}" data-kind="${TASKR[k]}">Открыть</button></div>`; }).join('') : `<p class="lead" style="padding:6px 0">${parse(sel).getDay() === 6 ? 'Суббота: зачет по произведениям недели 🎓' : 'В этот день отдыхаем 💗'}</p>`}
+    ${tasks.length ? tasks.map((t) => { const [id, k] = t.split(':'); const l = lessonById(id); const d = !!S.done[t]; const rt = k === 'retell'; return `<div class="task ${d ? 'done' : ''}"><button class="ck ${d ? 'on' : ''}" data-done="${t}" aria-label="Отметить">${d ? '✓' : ''}</button><div class="tt"><b>${TASKN[k][0]} ${rt ? 'Пересказ: ' + esc(l.title) : TASKN[k][1]}</b><span>${rt ? 'Отправь голосовое своему куратору, потом поставь галочку' : esc(l.title)}</span></div><button class="go" data-open="${id}" data-kind="${TASKR[k]}">${rt ? 'Конспект' : 'Открыть'}</button></div>`; }).join('') : `<p class="lead" style="padding:6px 0">${parse(sel).getDay() === 6 ? 'Суббота: зачет по произведениям недели 🎓' : 'В этот день отдыхаем 💗'}</p>`}
     ${isPast && tasks.some((t) => !S.done[t]) ? `<div class="warn" style="margin-top:8px">Этот день прошел, но задания еще можно догнать.</div>` : ''}
   </div>
 </div>${bnav('home')}`;
@@ -395,7 +432,7 @@ V.plan = () => {
   const P = S.plan; const wk = Object.keys(P.weeks).sort(); const nowW = dkey(monday(today()));
   return `${TOP}<div class="scr nav">
   <div><p class="lbl">до ЕНТ ${human(parse(P.end))}</p><h1 class="ser" style="font-size:36px">Весь мой план</h1></div>
-  ${wk.map((w, i) => { const ids = P.weeks[w]; const done = ids.filter((id) => lessonState(id) === 'done').length; return `<div class="card wk ${w === nowW ? 'now' : ''}" style="padding:12px 14px"><div class="wh"><b>Неделя ${i + 1}${w === nowW ? ' · сейчас' : ''}</b><span>${human(parse(w))} · ${done}/${ids.length}</span></div>
+  ${wk.map((w, i) => { const ids = P.weeks[w]; const done = ids.filter((id) => lessonState(id) === 'done').length; return `<div class="card wk ${w === nowW ? 'now' : ''}" style="padding:12px 14px"><div class="wh"><b>Неделя ${i + 1}${w === nowW ? ' · сейчас' : ''}</b><span>${human(parse(w))} · ${loadLabel(P.load[w] || 0)} · ${done}/${ids.length}</span></div>
     ${ids.map((id) => { const l = lessonById(id); const st = lessonState(id); const mk = S.marks[id] || 3; return `<div class="li"><span>${st === 'done' ? '✅' : mk === 1 ? '📖' : mk === 2 ? '🤏' : '🆕'}</span>${esc(l.title)}<em>${mk === 1 ? 'повтор' : mk === 2 ? 'освежить' : 'с нуля'}</em></div>`; }).join('')}</div>`; }).join('')}
   <div class="card center" style="display:flex;flex-direction:column;gap:6px"><img src="${M.love}" alt="" style="width:90px;height:90px;object-fit:contain"><b style="font-family:var(--serif);font-size:24px;color:var(--ink)">Последняя неделя: пробники</b><p class="small" style="margin:0">Разбираем варианты ЕНТ и отдыхаем перед экзаменом</p></div>
 </div>${bnav('plan')}`;
@@ -419,7 +456,7 @@ V.zach = () => {
 };
 
 V.me = () => {
-  const P = S.plan; const doneN = Object.keys(S.done).length; const totalN = Object.values(P.days).reduce((a, x) => a + x.length, 0);
+  const P = S.plan; const doneN = Object.keys(S.done).length; const totalN = Object.values(P.days).reduce((a, x) => a + x.filter(visible).length, 0);
   return `${TOP}<div class="scr nav">
   <div class="card center" style="display:flex;flex-direction:column;gap:8px">
     <img src="${M.idle}" alt="" style="width:130px;height:130px;object-fit:contain">
@@ -481,7 +518,7 @@ document.addEventListener('click', (e) => {
     if (was) { delete S.done[d.done]; S.xp = Math.max(0, S.xp - 10); }
     else { S.done[d.done] = 1; S.xp += 10; S.doneDays[dkey(today())] = 1; haptic('ok'); }
     save(); render();
-    if (!was) { const k = UI.daySel || dkey(today()); const all = (S.plan.days[k] || []).every((t) => S.done[t]); if (all) toast('Все задания дня готовы! 🎉'); }
+    if (!was) { const k = UI.daySel || dkey(today()); const all = dayTasks(k).every((t) => S.done[t]); if (all) toast('Все задания дня готовы! 🎉'); }
     return;
   }
   if (d.open) { openLesson(d.open, d.kind || 'notes'); return; }
@@ -495,6 +532,7 @@ document.addEventListener('click', (e) => {
     go(d.go);
   }
 });
+if (S.plan && !S.plan.load) { S.plan = buildPlan(); save(); }
 render();
 </script>
 </body>
