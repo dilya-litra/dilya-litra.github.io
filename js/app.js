@@ -129,13 +129,13 @@ function setStream(s){ store.stream = s; persist(); push(); route(); }
 
 /* ---------- звуки и вибрация ---------- */
 let AC = null;
-function sfx(kind){
+function sfx(kind, pitch){
   if (opt('vib') && navigator.vibrate) navigator.vibrate(({ right: 25, wrong: [60, 40, 60], done: [30, 40, 30, 40, 80], chest: [20, 30, 20, 30, 120] })[kind] || 0);
   if (!opt('sound')) return;
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state === 'suspended') AC.resume();
-    const notes = ({ right: [[880, 0, .09], [1318.5, .08, .16]], wrong: [[220, 0, .14, 'square'], [185, .12, .2, 'square']], done: [[523.3, 0, .12], [659.3, .1, .12], [784, .2, .12], [1046.5, .3, .3]], chest: [[784, 0, .08], [987.8, .07, .08], [1174.7, .14, .08], [1568, .21, .35]], tap: [[660, 0, .05]] })[kind] || [];
+    const notes = ({ right: [[880, 0, .09], [1318.5, .08, .16]], wrong: [[220, 0, .14, 'square'], [185, .12, .2, 'square']], done: [[523.3, 0, .12], [659.3, .1, .12], [784, .2, .12], [1046.5, .3, .3]], chest: [[784, 0, .08], [987.8, .07, .08], [1174.7, .14, .08], [1568, .21, .35]], tap: [[660 * (pitch || 1), 0, .07], [990 * (pitch || 1), .05, .09]] })[kind] || [];
     const t0 = AC.currentTime;
     notes.forEach(([f, at, len, type]) => {
       const o = AC.createOscillator(), g = AC.createGain();
@@ -372,7 +372,7 @@ function renderHome(){
       <div class="card"><p class="label">Задание дня</p><h4>${tx >= GOAL ? 'Выполнено! 🎯' : 'Заработай ' + GOAL + ' XP'}</h4><div class="qbar"><i style="width:${Math.min(100, Math.round(tx / GOAL * 100))}%"></i><span>${Math.min(tx, GOAL)} / ${GOAL}</span></div></div>
       <a class="card sidelink" href="#/review"><span class="si">🩹</span><div><p class="label">Работа над ошибками</p><b>${due ? due + ' ' + plural(due, 'вопрос ждёт', 'вопроса ждут', 'вопросов ждут') : all ? 'Сегодня всё повторено' : 'Ошибок пока нет'}</b><span>${due ? 'Повтори, пока не забыла' : all ? 'Следующие вернутся через ' + nextDueIn() + ' ' + plural(nextDueIn(), 'день', 'дня', 'дней') : 'Ошибки из тестов появятся здесь'}</span></div>${due ? `<em class="dot">${due}</em>` : ''}</a>
       <a class="card sidelink" href="#/mock"><span class="si">📝</span><div><p class="label">Пробный ЕНТ</p><b>${fc ? 'Прогноз: ' + fc + ' из 50' : '40 заданий, как на экзамене'}</b><span>${fc ? 'По последним пробникам' : 'С таймером и баллом в конце'}</span></div></a>
-      <a class="card sidelink" href="#/games"><span class="si">🎮</span><div><p class="label">Мини-игры</p><b>Лесная дорога 🚗</b><span>Минутка между уроками</span></div></a>
+      <a class="card sidelink" href="#/games"><span class="si">🎮</span><div><p class="label">Игры для отдыха</p><b>${store.days && store.days[today()] ? 'Открыты, отдохни 💗' : 'Откроются после урока 🔒'}</b><span>Три в ряд, сердечки, пазл, комната Дили</span></div></a>
       <div class="card" id="league"><a class="morelink" href="#/rating">Весь рейтинг →</a><p class="label">Лига недели${store.stream ? ' · ' + esc(store.stream) + ' поток' : ''}</p><h4>⚡ ${weekXp()} XP за неделю</h4><div id="leaguel" class="boardl">${CONFIG.api && store.code ? '<p class="muted">Загружаем…</p>' : '<p class="muted">Рейтинг появится, когда включим личные кабинеты. Топ-3 недели получают корону 👑</p>'}</div></div>
       ${store.code ? '' : `<div class="card"><p class="label">Мой поток</p><div class="stream" role="group">${['2', '3'].map(s => `<button type="button" aria-pressed="${stream() === s}" onclick="setStream('${s}')">${s} поток</button>`).join('')}</div></div>`}
       <a class="card sidelink" href="#/map"><span class="si">🗺️</span><div><p class="label">Карта ЕНТ</p><b>Пройдено ${specPct()}% списка</b><span>Что уже знаешь, а что впереди</span></div></a>
@@ -411,18 +411,47 @@ function openChest(n){
   if (st === 'locked') { const left = weekReady(n).filter(x => !lessonDone(x.id)).length; toast('🔒', 'Сундучок недели ' + n + ' закрыт', 'Пройди ещё ' + left + ' ' + plural(left, 'урок', 'урока', 'уроков') + ' этой недели, и ключик Дили его откроет'); return; }
   if (st === 'open') { const r = store.chests[n]; toast('🎁', 'Уже открыт', 'Там было: ' + rewardText(r)); return; }
   const r = rollReward();
-  store.chests = store.chests || {}; store.chests[n] = r;
-  giveReward(r);
-  save(false);
   const ov = document.createElement('div'); ov.className = 'overlay';
-  ov.innerHTML = `<div class="chestbox"><div class="bigchest">${chestSvg(false)}<svg class="key" viewBox="0 0 60 24" aria-hidden="true"><circle cx="10" cy="12" r="8" fill="none" stroke="#C9912A" stroke-width="5"/><path d="M18 12h38M46 12v8M54 12v6" stroke="#C9912A" stroke-width="5" stroke-linecap="round"/></svg></div>
+  const TAPS = 4, SAY = ['Тапай по сундучку! 👆', 'Ещё! Он поддаётся 💗', 'Почти-почти! ✨', 'Последний раз! 🎀'];
+  const cracks = '<svg class="cracks" viewBox="0 0 80 70" aria-hidden="true"><path class="c1" d="M14 33l4 4-2 3 4 3-1 4 3 3"/><path class="c2" d="M66 34l-3 4 2 3-4 3 2 4-3 4"/><path class="c3" d="M30 64l2-4-3-3 3-2"/></svg>';
+  ov.innerHTML = `<div class="chestbox"><p class="label">Сундучок недели ${n}</p><div class="bigchest">${chestSvg(false)}${cracks}<svg class="key" viewBox="0 0 60 24" aria-hidden="true"><circle cx="10" cy="12" r="8" fill="none" stroke="#C9912A" stroke-width="5"/><path d="M18 12h38M46 12v8M54 12v6" stroke="#C9912A" stroke-width="5" stroke-linecap="round"/></svg><div class="tapfx"></div></div>
+    <div class="chsay"><span class="cat catw"><img src="mascot/wow.svg" alt=""></span><p id="chsay">Ключик подходит…</p></div>
+    <div class="tapdots">${'<i></i>'.repeat(TAPS)}</div>
     <div class="reward" hidden><div class="rbig">${rewardIcon(r)}</div><h2>${esc(rewardTitle(r))}</h2><p>${esc(rewardText(r))}</p><button class="dbtn" id="rok">Ура!</button></div></div>`;
   document.body.appendChild(ov);
-  const big = ov.querySelector('.bigchest');
-  setTimeout(() => big.classList.add('unlock'), 700);
-  setTimeout(() => { big.classList.add('opened'); big.querySelector('.chsvg').outerHTML = chestSvg(true); sfx('chest'); }, 1500);
-  setTimeout(() => { ov.querySelector('.reward').hidden = false; }, 1900);
-  ov.addEventListener('click', e => { if (e.target.id === 'rok' || e.target === ov) { ov.remove(); route(); } });
+  const big = ov.querySelector('.bigchest'), say = ov.querySelector('#chsay');
+  let taps = 0, ready = false, opened = false, shown = false;
+  setTimeout(() => big.classList.add('unlock'), 500);
+  setTimeout(() => { ready = true; big.classList.add('tapme'); say.textContent = SAY[0]; }, 1300);
+  function burst(x, y, k, many){
+    const fx = big.querySelector('.tapfx'), set = many ? ['💗', '✨', '🌸', '⭐', '🎀', '💖'] : ['✨', '💗', '⭐'];
+    for (let i = 0; i < k; i++) {
+      const e = document.createElement('i'), a = Math.random() * Math.PI * 2, d = (many ? 90 : 40) + Math.random() * (many ? 80 : 30);
+      e.textContent = set[i % set.length]; e.style.left = x + 'px'; e.style.top = y + 'px';
+      e.style.setProperty('--dx', Math.cos(a) * d + 'px'); e.style.setProperty('--dy', Math.sin(a) * d - (many ? 40 : 10) + 'px');
+      e.style.fontSize = (many ? 18 + Math.random() * 16 : 14 + Math.random() * 6) + 'px';
+      fx.appendChild(e); setTimeout(() => e.remove(), 1000);
+    }
+  }
+  big.addEventListener('click', e => {
+    if (!ready || opened) return;
+    taps++;
+    const rc = big.getBoundingClientRect();
+    burst(e.clientX ? e.clientX - rc.left : rc.width / 2, e.clientY ? e.clientY - rc.top : rc.height / 2, 5);
+    ov.querySelectorAll('.tapdots i').forEach((d, i) => d.classList.toggle('on', i < taps));
+    if (taps < TAPS) {
+      sfx('tap', 1 + taps * .25);
+      big.classList.remove('shake1', 'shake2', 'shake3'); void big.offsetWidth; big.classList.add('shake' + Math.min(taps, 3), 'crk' + taps);
+      say.textContent = SAY[taps];
+      if (opt('vib') && navigator.vibrate) navigator.vibrate(15 + taps * 15);
+      return;
+    }
+    opened = true; big.classList.remove('tapme', 'shake1', 'shake2', 'shake3'); big.classList.add('boom');
+    sfx('chest');
+    setTimeout(() => { big.classList.remove('boom'); big.classList.add('opened'); big.querySelector('.chsvg').outerHTML = chestSvg(true); burst(rc.width / 2, rc.height / 2.4, 22, true); ov.querySelector('.chsay img').src = 'mascot/happy.svg'; say.textContent = 'Ура-а! Смотри, что внутри!'; }, 380);
+    setTimeout(() => { ov.querySelector('.tapdots').hidden = true; ov.querySelector('.chsay').hidden = true; ov.querySelector('.reward').hidden = false; store.chests = store.chests || {}; store.chests[n] = r; giveReward(r); save(false); shown = true; }, 1100);
+  });
+  ov.addEventListener('click', e => { if (!shown) return; if (e.target.id === 'rok' || e.target === ov) { ov.remove(); route(); } });
 }
 function rollReward(){
   const opts = [];

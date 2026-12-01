@@ -289,23 +289,23 @@ function pointsHtml(){
 /* =========================================================
    МИНИ-ИГРЫ
    ========================================================= */
-const GAMES = {
-  race: { name: 'Лесная дорога', e: '🚗', d: 'Спокойная поездка по лесу: на развилках выбирай правильный указатель', run: () => RACE.start() }
-};
+const GAMES = window.FUN ? FUN.list : {};
 const GAME_SEC = 60, GAME_XP_DAY = 60;
 let HEROES = null, G = null;
 function loadHeroes(){ return HEROES ? Promise.resolve(HEROES) : fetch('data/heroes.json').then(r => r.json()).then(h => (HEROES = h.filter(x => byId(x[0]) && !/лирическ|автор|рассказчик|повествовател|^герои?$/i.test(x[1])))); }
 function renderGames(){
   document.body.classList.remove('duo-test');
-  const best = store.games || {};
+  const fb = store.funBest || {}, on = FUN.unlocked(), en = FUN.energyLeft();
+  const rec = k => k === 'room' ? ((store.room && store.room.items.length) ? '🏡 предметов: ' + store.room.items.length : 'ещё пустая') : k === 'puzzle' ? (fb.puzzle3 || fb.puzzle4 ? 'рекорд ⭐ ' + Math.max(fb.puzzle3 || 0, fb.puzzle4 || 0) : 'ещё не играла') : (fb[k] ? 'рекорд ⭐ ' + fb[k] : 'ещё не играла');
   app.innerHTML = `
   <div class="wrap page">
     <section class="card pagehead">
-      ${MASCOT('happy')}
-      <div><p class="label">Минутка между уроками</p><h1 class="h1">Мини-игры</h1>
-      <p class="lead">Играй, собирай XP (до ${GAME_XP_DAY} XP в день) и бей свой рекорд!</p></div>
+      ${MASCOT(on ? 'happy' : 'sleep')}
+      <div><p class="label">Минутка отдыха</p><h1 class="h1">Игры</h1>
+      <p class="lead">${on ? 'Здесь никакой учёбы, просто отдыхай 💗 Сегодня осталось партий: <b>' + en + ' из ' + FUN.ENERGY + '</b>' : 'Игры откроются, когда пройдёшь хотя бы один урок сегодня. Сначала дело, потом отдых 💗'}</p>
+      ${on ? `<div class="energy">${Array.from({ length: FUN.ENERGY }, (_, i) => `<i class="${i < en ? 'on' : ''}">💗</i>`).join('')}</div>` : '<a class="btn btn-dark" href="#/" style="margin-top:12px">К урокам 🌸</a>'}</div>
     </section>
-    <div class="games">${Object.entries(GAMES).map(([k, g]) => `<a class="card game" href="#/games/${k}"><span class="ge">${g.e}</span><h3>${esc(g.name)}</h3><p>${esc(g.d)}</p><em>${best[k] ? 'рекорд ⭐ ' + best[k] : 'ещё не играла'}</em></a>`).join('')}</div>
+    <div class="games">${Object.entries(GAMES).map(([k, g]) => `<a class="card game${on && (g.free || en) ? '' : ' locked'}" href="#/games/${k}"><span class="ge">${g.e}</span><h3>${esc(g.name)}</h3><p>${esc(g.d)}</p><em>${!on ? '🔒 после урока' : !g.free && !en ? '🌙 завтра' : rec(k)}</em></a>`).join('')}</div>
   </div>`;
 }
 function maskName(name, text){
@@ -337,7 +337,7 @@ function blitzQ(){
 }
 function startGame(k){
   if (!GAMES[k]) { location.hash = '#/games'; return; }
-  if (GAMES[k].run) { GAMES[k].run(); return; }
+  if (GAMES[k].run) { FUN.stop(); GAMES[k].run(); return; }
   const prep = k === 'hero' || k === 'whose' ? loadHeroes() : k === 'blitz' ? (() => {
     const done = READY_ORDER.filter(x => lessonStarted(x.id)).map(x => x.id);
     const ids = mix(done.length >= 3 ? done : READY_ORDER.filter(x => x.week <= curWeek()).map(x => x.id)).slice(0, 8);
@@ -421,7 +421,7 @@ const BADGES = [
   { k: 'mock40', e: '🏆', n: 'Почти грант', d: '40+ баллов на пробнике', t: () => (store.mocks || []).some(m => m.score >= 40) },
   { k: 'fix10', e: '🩹', n: 'Работа над ошибками', d: 'Исправить 10 ошибок', t: () => (store.fixed || 0) >= 10 },
   { k: 'fix50', e: '💪', n: 'Ничего не забываю', d: 'Исправить 50 ошибок', t: () => (store.fixed || 0) >= 50 },
-  { k: 'games', e: '🎮', n: 'Игроманка', d: '50 верных ответов в играх', t: () => (store.gameRight || 0) >= 50 },
+  { k: 'games', e: '🎮', n: 'Умеет отдыхать', d: 'Сыграть 20 партий в играх', t: () => (store.funPlays || 0) >= 20 },
   { k: 'kind', e: '💗', n: 'Люблю себя', d: '10 добрых слов о себе', t: () => (store.kindN || (store.kind || []).length) >= 10 },
   { k: 'chest5', e: '🗝️', n: 'Хранительница ключа', d: 'Открыть 5 сундучков', t: () => Object.keys(store.chests || {}).length >= 5 },
   { k: 'xp1000', e: '⚡', n: 'Тысяча', d: 'Набрать 1000 XP', t: () => xpTotal() >= 1000 },
@@ -597,7 +597,7 @@ function setNav(h){
 function route(){
   const h = location.hash.replace(/^#\/?/, '').split('/');
   if (G && G.end && h[0] !== 'games') { clearInterval(G.t); G.end = 0; }
-  if (window.RACE && RACE.on && !(h[0] === 'games' && h[1] === 'race')) RACE.stop();
+  if (window.FUN && !(h[0] === 'games' && h[1])) FUN.stop();
   if (h[0] !== 'mock') clearInterval(tickMock.t);
   setNav(h[0]); setPathBg(false);
   if (CONFIG.api && !store.code) { document.body.classList.remove('duo-test'); renderLogin(); window.scrollTo(0, 0); return; }
