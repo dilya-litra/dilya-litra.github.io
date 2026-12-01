@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>dilya.litra · мой план</title>
 <meta name="theme-color" content="#FBF8F4">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -11,6 +11,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Marck+Script&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
+/* без случайного зума на телефоне */
+*{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-width:900px){input,select,textarea{font-size:16px!important}}
+
 :root{--cream:#FBF8F4;--pink:#F6E7E5;--rose:#F2D3D4;--burg:#6B2633;--burg2:#7E2B37;--c:#8E3442;--ink:#2E1D1B;--text:#3E2A27;--muted:#6E5A55;--label:#8A5A50;--line:#E9DCD3;--ok:#3F6B47;--okbg:#E6F0E4;--bad:#A3303F;--badbg:#F8E1E3;--serif:'Cormorant Garamond',Georgia,serif;--script:'Marck Script',cursive;--sans:'Manrope',system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
@@ -126,6 +131,7 @@ input.inp:focus{outline:none;border-color:#E8A6B0}
 .center{text-align:center;align-items:center}
 .small{font-size:12.5px;color:var(--muted);text-align:center}
 </style>
+<script>/* блокируем зум щипком и двойным тапом */document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});</script>
 </head>
 <body>
 <div id="app"></div>

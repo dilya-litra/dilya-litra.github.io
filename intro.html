@@ -2,12 +2,17 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>dilya.litra</title>
 <meta name="theme-color" content="#F9DDE4">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Marck+Script&display=swap" rel="stylesheet">
 <style>
+/* без случайного зума на телефоне */
+*{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-width:900px){input,select,textarea{font-size:16px!important}}
+
 html,body{margin:0;height:100%;overflow:hidden;background:#FBE6EC}
 #sky{position:fixed;inset:0;background:linear-gradient(180deg,#9FD3F0 0%,#C6E4F4 38%,#FBE3EA 72%,#FBE3EA 100%)}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -32,6 +37,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#FBE6EC}
 #mute{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.75);backdrop-filter:blur(6px);color:#7A2B3A;cursor:pointer;display:flex;align-items:center;justify-content:center}
 #fade{position:fixed;inset:0;background:#FBF4EE;opacity:0;pointer-events:none;transition:opacity .6s}
 </style>
+<script>/* блокируем зум щипком и двойным тапом */document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});</script>
 </head>
 <body>
 <div id="sky"></div>

@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Панель учителя · dilya.litra</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -10,6 +10,11 @@
 <link rel="stylesheet" href="css/base.css?v=5">
 <link rel="stylesheet" href="css/app.css?v=5">
 <style>
+/* без случайного зума на телефоне */
+*{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-width:900px){input,select,textarea{font-size:16px!important}}
+
 .tp{max-width:1200px;margin:0 auto;padding:28px 20px 60px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}
 .kpi{padding:18px}.kpi b{display:block;font-family:var(--serif);font-size:40px;color:var(--burg);line-height:1}.kpi span{font-size:13px;color:var(--muted);font-weight:600}
@@ -34,6 +39,7 @@ table.tt{width:100%;border-collapse:collapse;font-size:14px}
 .lk input{font:inherit;font-size:16px;padding:14px 16px;border-radius:14px;border:2px solid var(--line);background:var(--paper);color:var(--text);width:100%;margin:14px 0}
 .demo{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:#FFF5DA;color:#7A5A12;font-weight:700;font-size:14px}
 </style>
+<script>/* блокируем зум щипком и двойным тапом */document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});</script>
 </head>
 <body>
 <header><nav><a class="logo" href="./"><img class="mono" src="logo.jpg" alt=""><b>dilya.litra</b><span>панель учителя</span></a></nav></header>
