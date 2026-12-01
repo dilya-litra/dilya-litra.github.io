@@ -23,7 +23,7 @@
 <link rel="stylesheet" href="css/konspekt.css?v=5">
 <script>try{var _d=new Date(),_k=_d.getFullYear()+'-'+(_d.getMonth()+1)+'-'+_d.getDate();if(localStorage.getItem('dilyaIntro')!==_k&&(!location.hash||location.hash==='#/')&&location.search.indexOf('nointro')<0)location.replace('intro.html')}catch(e){}
 try{var t=(JSON.parse(localStorage.getItem('dilyaLitra.v1'))||{}).set;t=t&&t.theme||'auto';document.documentElement.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t}catch(e){}</script>
-<script>/* блокируем зум щипком и двойным тапом */document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});</script>
+<script>/* блокируем зум щипком и двойным тапом */document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});(function(){var last=0;document.addEventListener('touchend',function(e){var t=e.target,n=Date.now();if(n-last<350&&!(t.closest&&t.closest('input,textarea,select,[contenteditable]'))){e.preventDefault();if(t.click)t.click();else t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}last=n},{passive:false})})();</script>
 </head>
 <body>
 <header>

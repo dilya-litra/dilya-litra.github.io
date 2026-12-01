@@ -131,7 +131,7 @@ input.inp:focus{outline:none;border-color:#E8A6B0}
 .center{text-align:center;align-items:center}
 .small{font-size:12.5px;color:var(--muted);text-align:center}
 </style>
-<script>/* блокируем зум щипком и двойным тапом */document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});</script>
+<script>/* блокируем зум щипком и двойным тапом */document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});(function(){var last=0;document.addEventListener('touchend',function(e){var t=e.target,n=Date.now();if(n-last<350&&!(t.closest&&t.closest('input,textarea,select,[contenteditable]'))){e.preventDefault();if(t.click)t.click();else t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}last=n},{passive:false})})();</script>
 </head>
 <body>
 <div id="app"></div>

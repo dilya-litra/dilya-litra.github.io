@@ -37,7 +37,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#FBE6EC}
 #mute{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.75);backdrop-filter:blur(6px);color:#7A2B3A;cursor:pointer;display:flex;align-items:center;justify-content:center}
 #fade{position:fixed;inset:0;background:#FBF4EE;opacity:0;pointer-events:none;transition:opacity .6s}
 </style>
-<script>/* блокируем зум щипком и двойным тапом */document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});</script>
+<script>/* блокируем зум щипком и двойным тапом */document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});(function(){var last=0;document.addEventListener('touchend',function(e){var t=e.target,n=Date.now();if(n-last<350&&!(t.closest&&t.closest('input,textarea,select,[contenteditable]'))){e.preventDefault();if(t.click)t.click();else t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}last=n},{passive:false})})();</script>
 </head>
 <body>
 <div id="sky"></div>
