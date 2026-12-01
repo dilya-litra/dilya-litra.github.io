@@ -696,7 +696,7 @@ function drawDuo(){
     }).join('')}</div>`;
   } else {
     if (!D.shuf) D.shuf = mix(q.pairs.map(p => p[1]));
-    body = `<div class="dmatch"><div class="mcol">${q.pairs.map((p, pi) => {
+    body = `<div class="dmatch" style="--n:${q.pairs.length}"><div class="mcol">${q.pairs.map((p, pi) => {
       const pr = D.pairs[pi] != null; let c = 'mb'; if (D.picked === pi) c += ' sel'; if (pr) c += ' used';
       if (D.checked) c += D.shuf[D.pairs[pi]] === p[1] ? ' r' : ' w';
       return `<button class="${c}" data-l="${pi}" ${D.checked ? 'disabled' : ''}>${esc(p[0])}${pr ? `<small>→ ${esc(D.shuf[D.pairs[pi]])}</small>` : ''}</button>`;
