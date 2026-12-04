@@ -136,6 +136,7 @@ input.inp:focus{outline:none;border-color:#E8A6B0}
 <body>
 <div id="app"></div>
 <script src="js/data.js"></script>
+<script src="js/panel.js"></script>
 <script>
 /* ============ dilya.litra Mini App: анкета и личный план ============ */
 const tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData !== undefined ? Telegram.WebApp : null;
@@ -183,7 +184,7 @@ const PATTERN = { 3:[1,3,5], 4:[1,2,4,5], 5:[1,2,3,4,5], 6:[1,2,3,4,5,6], 7:[0,1
 const WD = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 
 /* ---------- состояние ---------- */
-const fresh = () => ({ v:1, name: TGUSER ? TGUSER.first_name : '', cls:1, ent:'', days:5, time:1, goal:'', marks:{}, hard:{}, ways:{}, diag:{}, plan:null, done:{}, doneDays:{}, xp:0, slot:null, created:null });
+const fresh = () => ({ v:1, name: TGUSER ? TGUSER.first_name : '', cls:1, ent:'', days:5, time:1, goal:'', marks:{}, hard:{}, ways:{}, diag:{}, plan:null, done:{}, doneAt:{}, doneDays:{}, xp:0, slot:null, created:null, pts:null });
 let S = load();
 let UI = { scr: S.plan ? 'home' : 'welcome', tab: 0, q: 0, picked: null, daySel: null, stack: [] };
 
@@ -192,6 +193,7 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
   // копия в облаке Телеграма: план не потеряется на другом телефоне
   try { if (tg && tg.CloudStorage) { const s = JSON.stringify(S); if (s.length < 4000) tg.CloudStorage.setItem('state', s); } } catch (e) {}
+  try { syncSoon(); } catch (e) {}
 }
 if (tg && tg.CloudStorage && !localStorage.getItem(KEY)) {
   try { tg.CloudStorage.getItem('state', (err, val) => { if (!err && val) { try { S = Object.assign(fresh(), JSON.parse(val)); UI.scr = S.plan ? 'home' : 'welcome'; render(); } catch (e) {} } }); } catch (e) {}
@@ -330,7 +332,7 @@ function openLesson(id, kind) {
   const l = lessonById(id);
   const f = document.createElement('div'); f.className = 'frame';
   f.innerHTML = `<div class="fb2"><button>← к плану</button><span>${esc(l.title)}</span></div><iframe src="index.html?nointro=1#/lesson/${id}/${kind}"></iframe>`;
-  f.querySelector('button').onclick = () => f.remove();
+  f.querySelector('button').onclick = () => { f.remove(); syncSoon(500); };
   document.body.appendChild(f);
 }
 
@@ -490,7 +492,7 @@ V.zach = () => {
 };
 
 V.me = () => {
-  const P = S.plan; const doneN = Object.keys(S.done).length; const totalN = Object.values(P.days).reduce((a, x) => a + x.filter(visible).length, 0);
+  const P = S.plan; const doneN = Object.values(P.days).reduce((a, x) => a + x.filter((t) => visible(t) && S.done[t]).length, 0); const totalN = Object.values(P.days).reduce((a, x) => a + x.filter(visible).length, 0);
   return `${TOP}<div class="scr nav">
   <div class="card center" style="display:flex;flex-direction:column;gap:8px">
     <img src="${M.idle}" alt="" style="width:130px;height:130px;object-fit:contain">
@@ -498,9 +500,11 @@ V.me = () => {
     <div class="tiles" style="align-self:stretch">
       <div class="tile"><b>🔥 ${streak()}</b><span>серия</span></div><div class="tile"><b>⚡ ${S.xp}</b><span>опыт</span></div>
       <div class="tile"><b>✅ ${doneN}/${totalN}</b><span>заданий</span></div><div class="tile"><b>🎯 ${esc(S.goal || '?')}</b><span>цель</span></div>
+      ${S.pts ? `<div class="tile" style="background:var(--rose)"><b>🏆 ${S.pts.week}</b><span>баллов за неделю</span></div><div class="tile" style="background:var(--rose)"><b>💎 ${S.pts.total}</b><span>баллов всего</span></div>` : ''}
     </div>
     <div style="align-self:stretch"><div class="bar"><i style="width:${totalN ? Math.round((doneN / totalN) * 100) : 0}%"></i></div><p class="small" style="margin:6px 0 0">пройдено ${totalN ? Math.round((doneN / totalN) * 100) : 0}% плана</p></div>
   </div>
+  ${isStaff() ? `<button class="dbtn" data-pgo="open">🗂️ Панель кураторов</button>` : ''}
   <button class="dbtn light" data-redo="1">Пройти анкету заново</button>
   <a class="dbtn light" href="index.html?nointro=1" style="text-transform:none;letter-spacing:0">🌸 Открыть весь сайт курса</a>
   <button class="chip" data-reset="1" style="color:var(--bad)">Сбросить всё</button>
@@ -512,6 +516,50 @@ function bnav(a) {
   return `<nav class="bnav"><div>${it.map(([k, e, l]) => `<button class="${a === k ? 'on' : ''}" data-go="${k}"><span>${e}</span>${l}</button>`).join('')}</div></nav>`;
 }
 
+
+/* ---------- связь с панелью кураторов (Apps Script) ---------- */
+const API = (typeof CONFIG !== 'undefined' && CONFIG.panel) || '';
+const canSync = () => !!(API && tg && tg.initData);
+function isStaff() { try { return ['admin', 'curator'].includes(localStorage.getItem('dilyaRole')); } catch (e) { return false; } }
+function apiCall(action, extra) {
+  return fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action, init: tg ? tg.initData : '' }, extra || {})) }).then((r) => r.json());
+}
+window.dlApi = apiCall;
+function siteStore() { try { return JSON.parse(localStorage.getItem('dilyaLitra.v1')) || {}; } catch (e) { return {}; } }
+function syncData() {
+  const st = siteStore(), L = st.lessons || {}, tests = {}, wrong = {}, retell = {};
+  Object.keys(L).forEach((id) => { const l = lessonById(id); if (l && L[id].test != null) tests[id] = [L[id].test, l.max || 29]; });
+  Object.keys(st.wrong || {}).forEach((id) => { if (lessonById(id)) wrong[id] = st.wrong[id]; });
+  const tk = dkey(today()); let done = 0, total = 0, late = 0, due = 0;
+  Object.keys(S.plan.days).forEach((k) => S.plan.days[k].filter(visible).forEach((t) => {
+    total++; if (k <= tk) due++; if (S.done[t]) done++; else if (k < tk) late++;
+    const [id, kind] = t.split(':');
+    if (kind === 'retell' && k <= tk) retell[id] = [k, S.done[t] ? ((S.doneAt || {})[t] || '?') : ''];
+  }));
+  const wk = Object.keys(S.plan.weeks).sort(), cw = dkey(monday(today()));
+  return { name: S.name, created: S.created, streak: streak(), xp: S.xp, done, total, goal: S.goal, ent: S.ent || S.plan.end,
+    tests, wrong, retell, week: S.plan.weeks[cw] || [], hard: HARD.filter((_, i) => S.hard[i]),
+    plan: { late, due, end: S.plan.end, weeks: wk.length, wn: wk.indexOf(cw) + 1, cls: ['10 класс', '11 класс', 'Окончила'][S.cls] || '' } };
+}
+let syncT = null;
+function syncSoon(ms) {
+  if (!canSync() || isStaff() || !S.plan) return;
+  clearTimeout(syncT); syncT = setTimeout(syncNow, ms == null ? 2500 : ms);
+}
+function syncNow() {
+  if (!canSync() || isStaff() || !S.plan) return;
+  clearTimeout(syncT);
+  apiCall('sync', { data: syncData() }).then((r) => {
+    if (r && r.ok && (r.week !== (S.pts || {}).week || r.total !== (S.pts || {}).total)) {
+      S.pts = { week: r.week, total: r.total };
+      try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+      if (UI.scr === 'me') render();
+    }
+  }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && syncT) syncNow(); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-pgo="open"]'); if (b && window.Panel) Panel.open(); });
+
 /* ---------- рендер и навигация ---------- */
 const ROOTS = new Set(['welcome', 'home', 'plan', 'zach', 'me']);
 function go(scr) {
@@ -519,13 +567,15 @@ function go(scr) {
   if (!ROOTS.has(scr) || !ROOTS.has(UI.scr)) UI.stack.push(UI.scr); else UI.stack = [];
   UI.scr = scr; render(); window.scrollTo(0, 0);
 }
-function back() { if (UI.stack.length) { UI.scr = UI.stack.pop(); render(); window.scrollTo(0, 0); } }
+function back() { if (window.Panel && Panel.active) return Panel.back(); if (UI.stack.length) { UI.scr = UI.stack.pop(); render(); window.scrollTo(0, 0); } }
 function render() {
+  if (window.Panel && Panel.active) return;
   if (['home', 'plan', 'zach', 'me', 'ready'].includes(UI.scr) && !S.plan) UI.scr = 'welcome';
   $('#app').innerHTML = V[UI.scr]();
   if (tg && tg.BackButton) { try { UI.stack.length ? tg.BackButton.show() : tg.BackButton.hide(); } catch (e) {} }
 }
 if (tg && tg.BackButton) try { tg.BackButton.onClick(back); } catch (e) {}
+window.dlRender = () => { UI.stack = []; if (UI.scr !== 'welcome' && !S.plan) UI.scr = 'welcome'; render(); window.scrollTo(0, 0); };
 
 function readS1() {
   const nm = $('#nm'), ent = $('#ent'), goal = $('#goal');
@@ -549,8 +599,9 @@ document.addEventListener('click', (e) => {
   if (d.day) { UI.daySel = d.day; haptic(); render(); return; }
   if (d.done) {
     const was = S.done[d.done];
-    if (was) { delete S.done[d.done]; S.xp = Math.max(0, S.xp - 10); }
-    else { S.done[d.done] = 1; S.xp += 10; S.doneDays[dkey(today())] = 1; haptic('ok'); }
+    S.doneAt = S.doneAt || {};
+    if (was) { delete S.done[d.done]; delete S.doneAt[d.done]; S.xp = Math.max(0, S.xp - 10); }
+    else { S.done[d.done] = 1; S.doneAt[d.done] = dkey(today()); S.xp += 10; S.doneDays[dkey(today())] = 1; haptic('ok'); }
     save(); render();
     if (!was) { const k = UI.daySel || dkey(today()); const all = dayTasks(k).every((t) => S.done[t]); if (all) toast('Все задания дня готовы! 🎉'); }
     return;
@@ -568,6 +619,16 @@ document.addEventListener('click', (e) => {
 });
 if (S.plan && S.plan.v !== 2) { S.plan = buildPlan(); save(); }
 render();
+if (/[?&]demo=panel/.test(location.search) && window.Panel) Panel.open({ demo: true });
+else if (canSync()) {
+  if (isStaff() && window.Panel) Panel.open();
+  apiCall('hello').then((r) => {
+    if (!r || !r.ok) return;
+    try { localStorage.setItem('dilyaRole', r.role); } catch (e) {}
+    if (r.role !== 'student') { if (window.Panel && !Panel.active) Panel.open(); }
+    else { if (window.Panel && Panel.active) Panel.close(); syncNow(); }
+  }).catch(() => {});
+}
 </script>
 </body>
 </html>

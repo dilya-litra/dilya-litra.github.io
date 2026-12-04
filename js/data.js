@@ -8,6 +8,8 @@ const CONFIG = {
   // ссылка на веб-приложение Apps Script (личные кабинеты). Пока пусто: сайт работает без входа
   api: '',
   bot: 'dilya_litra_bot',
+  // ссылка на веб-приложение Apps Script для панели кураторов (server/panel.gs). Пусто: прогресс не отправляется
+  panel: '',
   // адрес сервера чат-бота Дили (Cloudflare Worker). Пусто: Диля пишет «скоро заработаю»
   chat: 'https://dilya-chat.diko80249.workers.dev',
   streams: {
