@@ -9,6 +9,8 @@
    ===================================================================== */
 
 const ADMIN_IDS_DEFAULT = '7280220015';   // твой Телеграм
+const ADMIN_NICKS = ['zhannikkd'];          // твой ник (на случай, если id другой)
+const CURATORS_START = [['@mdrvkx', 'Айгерим']];   // Сабину добавишь в панели: Еще → Добавить куратора
 const SH = { st: 'Ученицы', cu: 'Кураторы', pt: 'Баллы' };
 const HEAD = {
   st: ['tg_id', 'Имя', 'Ник', 'Поток', 'Куратор', 'Начала', 'Последний заход', 'Серия', 'Опыт', 'Заданий сделано', 'Заданий всего', 'Тестов', 'Средний % тестов', 'Цель', 'ЕНТ', 'Данные'],
@@ -29,6 +31,9 @@ function setup() {
       s.setFrozenRows(1);
     }
   });
+  const cu = SpreadsheetApp.getActive().getSheetByName(SH.cu);
+  const have = cu.getDataRange().getValues().map((r) => String(r[0]).toLowerCase());
+  CURATORS_START.forEach(([nick, name]) => { if (have.indexOf(nick.toLowerCase()) < 0) cu.appendRow([nick, '', name, 'curator', '']); });
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('ADMIN_IDS')) p.setProperty('ADMIN_IDS', ADMIN_IDS_DEFAULT);
   if (!p.getProperty('BOT_TOKEN')) Logger.log('⚠️ Добавь BOT_TOKEN: Настройки проекта → Свойства скрипта');
@@ -90,7 +95,7 @@ function checkInit(init) {
 function admins() { return String(PropertiesService.getScriptProperties().getProperty('ADMIN_IDS') || ADMIN_IDS_DEFAULT).split(/[,\s]+/).filter(String); }
 function roleOf(u) {
   const id = String(u.id);
-  if (admins().indexOf(id) >= 0) return { role: 'admin', id, key: 'admin', name: 'Диля' };
+  if (admins().indexOf(id) >= 0 || ADMIN_NICKS.indexOf(String(u.username || '').toLowerCase()) >= 0) return { role: 'admin', id, key: 'admin', name: 'Диля' };
   const s = sheet('cu'), v = s.getDataRange().getValues();
   const nick = String(u.username || '').toLowerCase();
   for (let r = 1; r < v.length; r++) {
