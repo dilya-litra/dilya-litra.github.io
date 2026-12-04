@@ -221,7 +221,7 @@
       <div class="card" style="padding:6px 14px">${pts.length ? pts.map(ptLine).join('') : '<p class="lead" style="padding:8px 0">Баллов пока нет</p>'}</div>`;
   };
   function adminBox(s) {
-    const opts = [['', 'нет']].concat([['admin', 'Диля']]).concat(D.curators.map((c) => [c.nick.toLowerCase(), c.name]));
+    const opts = [['', 'нет']].concat([['admin', 'Диля']]).concat(D.curators.filter((c) => c.nick !== 'admin').map((c) => [c.nick.toLowerCase(), c.name]));
     const streams = ['2', '3', '4'];
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px">
       <b style="font-size:14px;color:var(--ink)">Куратор</b>
@@ -318,7 +318,7 @@
       <p class="lead">Где ошибается больше всего учениц. Хорошая тема для практики или разбора.</p>
       <div style="display:flex;flex-direction:column;gap:6px">${wrongBlock(topWrong(D.students), 12)}</div>
       ${isAdmin() ? `<div class="sec"><b>Кураторы</b><span>${cur.length}</span></div>
-      <div class="card" style="padding:6px 14px">${cur.length ? cur.map((c) => { const n = D.students.filter((s) => String(s.curator).toLowerCase() === c.nick.toLowerCase()).length; return `<div class="ln"><div class="tt"><b>${esc(c.name)}</b><span>@${esc(c.nick)} · ${n} ${pl(n, 'ученица', 'ученицы', 'учениц')} · ${c.id ? 'панель открывала ✓' : 'еще не открывала бота'}</span></div><button class="x" data-pcdel="${esc(c.nick)}" aria-label="Убрать">✕</button></div>`; }).join('') : '<p class="lead" style="padding:8px 0">Кураторов пока нет</p>'}</div>
+      <div class="card" style="padding:6px 14px">${cur.filter((c) => c.nick !== 'admin').length ? cur.filter((c) => c.nick !== 'admin').map((c) => { const n = D.students.filter((s) => String(s.curator).toLowerCase() === c.nick.toLowerCase()).length; return `<div class="ln"><div class="tt"><b>${esc(c.name)}</b><span>@${esc(c.nick)} · ${n} ${pl(n, 'ученица', 'ученицы', 'учениц')} · ${c.id ? 'панель открывала ✓' : 'еще не открывала бота'}</span></div><button class="x" data-pcdel="${esc(c.nick)}" aria-label="Убрать">✕</button></div>`; }).join('') : '<p class="lead" style="padding:8px 0">Кураторов пока нет</p>'}</div>
       <div class="card" style="display:flex;flex-direction:column;gap:10px">
         <b style="font-size:14px;color:var(--ink)">Добавить куратора</b>
         <input class="inp" id="pcn" placeholder="Имя, например Аружан">
@@ -409,7 +409,7 @@
     const ids = (typeof LESSONS !== 'undefined' ? LESSONS : []).map((l) => l.id).filter((id) => LES[id] && LES[id].max);
     const t0 = new Date(); const back = (n) => { const x = new Date(t0); x.setDate(x.getDate() - n); return dk(x); };
     const mon = new Date(t0); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
-    const curators = [{ nick: 'aigerim_cur', name: 'Айгерим', id: '1', role: 'curator' }, { nick: 'zhanel_k', name: 'Жанель', id: '2', role: 'curator' }, { nick: 'moldir_t', name: 'Мөлдір', id: '', role: 'curator' }];
+    const curators = [{ nick: 'aigerim_cur', name: 'Айгерим', id: '1', role: 'curator' }, { nick: 'sabina_cur', name: 'Сабина', id: '2', role: 'curator' }, { nick: 'admin', name: 'Диля', id: '0', role: 'admin' }];
     const students = names.map((n, i) => {
       const off = (i * 7) % 60; const wk = ids.slice(30 + off, 35 + off); const tests = {}; const wrong = {};
       ids.slice(off, off + 6 + (i % 5)).concat(wk.slice(0, i % 4)).forEach((id, j) => { const m = LES[id].max; tests[id] = [Math.max(6, m - ((i * 3 + j * 5) % 18)), m]; if (j % 2 === 0) wrong[id] = { [(i + j) % 12]: 1 + (j % 3), [(j * 3) % 20]: 1 }; });
@@ -417,7 +417,7 @@
       const retell = {}; wk.slice(0, 3).forEach((id, j) => { const plan = back(4 - j); retell[id] = [plan, (i + j) % 4 === 3 ? '' : back(Math.max(0, 4 - j - (i % 3)))]; });
       const total = 40 + i * 2, done = Math.min(total, 6 + i * 3 - (i % 4) * 2);
       return { id: 'd' + i, name: n + ' ' + 'АБДЖКМНСТ'[i % 9] + '.', nick: i % 5 === 4 ? '' : '@' + ['aziza', 'madina', 'ailin', 'dana', 'kamila', 'alina', 'sabina', 'zhansaya', 'arailym', 'tomiris', 'amina', 'aruzhan', 'inkar', 'dilnaz'][i] + '_' + (10 + i),
-        stream: ['2', '3', '4'][i % 3], curator: i === 13 ? '' : curators[i % 3].nick, last: back(i % 6 === 5 ? 5 + i % 3 : i % 3) + ' 18:30', started: back(30), streak: i % 6 === 5 ? 0 : 1 + (i * 5) % 14, xp: 200 + i * 37,
+        stream: ['2', '3', '4'][i % 3], curator: i === 13 ? '' : ['aigerim_cur', 'sabina_cur', 'admin'][i % 3], last: back(i % 6 === 5 ? 5 + i % 3 : i % 3) + ' 18:30', started: back(30), streak: i % 6 === 5 ? 0 : 1 + (i * 5) % 14, xp: 200 + i * 37,
         done, total, tests: Object.keys(tests).length, avg: Math.round(Object.values(tests).reduce((a, t) => a + t[0] / t[1], 0) / Object.keys(tests).length * 100), goal: 40 + (i % 5) * 2, ent: '2027-06-10',
         data: { tests, wrong, retell, week: wk, hard: ['👤 Биографии авторов', '🔗 Задания на соответствие', '📅 Даты и факты'].slice(0, i % 4), plan: { late: (i * 5) % 11, due: done + (i * 5) % 11, wn: 3 + i % 4, weeks: 26, cls: i % 2 ? '11 класс' : '10 класс' } } };
     });
