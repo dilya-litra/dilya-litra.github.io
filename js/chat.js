@@ -82,11 +82,25 @@ function lessonText(L, q){
   for (const b of pick) { const t = b.t.slice(0, 3500); if (len + t.length > 7000) continue; out.push(b); len += t.length; }
   return head + '\n\n' + out.sort((a, b) => a.i - b.i).map(b => b.t.slice(0, 3500)).join('\n\n');
 }
+/* правила курса: Диля получает их с каждым вопросом, чтобы не выдумывать */
+const COURSE_RULES = `ПРАВИЛА КУРСА dilya.litra (это точные правила от учительницы. На вопросы о баллах, расписании, зачётах и пересказах отвечай только по ним. Если ответа здесь нет, не выдумывай: скажи, что лучше спросить у куратора или у Дили.)
+Люди: учительница Диля, кураторы Айгерим и Сабина. Курс идёт 34 недели, ученицы учатся потоками.
+Каждый урок на сайте: конспект и тест в формате ЕНТ. Раз в неделю живой урок в Google Meet по всем темам недели, записи уроков и практик выкладываются на YouTube-канал курса.
+Неделя: понедельник: работа с тетрадями; среда: закрепление; пятница: дедлайн, РТ (рабочая тетрадь) сдать до 12:00; суббота: зачёт; воскресенье: отдых. Практический урок: 2 поток по вторникам 17:00–18:00, 3 поток по четвергам 18:00–19:00. Практики иногда ведут сами ученицы («метод учителя»). Викторина: каждую среду в 19:00 в чате «СЛИВОЧНЫЙ КЛУБ», 25 вопросов в формате ЕНТ, 30 секунд на вопрос, топ-3 побеждают.
+Зачёты: еженедельный и ежемесячный. Записываться на время в разделе «Зачёт» в боте, слоты с 13:00 до 18:00 по 12 минут. Зачёт сдаётся устно куратору.
+Баллы рейтинга:
+- тест по уроку: до 20 баллов, по доле верных ответов, считается первая попытка (баллы приходят, когда тест решён через бота @dilya_litra_bot);
+- РТ: до 60 баллов, по доле верных ответов, считается сама после нажатия «Сдать»;
+- практика: 150 баллов за присутствие;
+- зачёт: до 150 баллов, куратор снимает за ошибки;
+- пропуск практики или зачёта: если предупредила минимум за 4 часа, 0 баллов; если не предупредила, минус 50.
+«Литра за минуту» (пересказ): голосовое сообщение куратору, пересказ по 5 шагам: кто и где, чего хочет герой, что мешает, что происходит, финал и главная мысль. В день урока +30, в течение 48 часов +20, все 5 шагов и вовремя ещё +10, позже 0. Пятничный повтор прошлого произведения +20. Время: первый месяц 120 секунд, потом 90, потом 60.
+Конспекты баллами не оцениваются.`;
 function chContext(text){
   return chHeroes().then(() => {
     let ids = chPick(text); if (!ids.length) ids = (CH.ctx || []).slice(0, 1);
     CH.ctx = ids;
-    return Promise.all(ids.map(id => loadLesson(id).then(L => lessonText(L, text)).catch(() => ''))).then(a => a.filter(Boolean).join('\n\n'));
+    return Promise.all(ids.map(id => loadLesson(id).then(L => lessonText(L, text)).catch(() => ''))).then(a => COURSE_RULES + '\n\n' + a.filter(Boolean).join('\n\n'));
   });
 }
 
@@ -145,7 +159,11 @@ function chSend(text){
     chAdd('a', reply); sfx('tap');
   };
   if (!CHAT_URL) { setTimeout(() => done('Я пока учусь и совсем скоро заработаю 🌸 Загляни чуть позже!', false), 700); return; }
-  chContext(text).then(ctx => fetch(CHAT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  /* если Диля молчит 25 секунд, не крутим точки вечно */
+  const ac = window.AbortController ? new AbortController() : null; let wait = null, gaveUp = false;
+  const arm = () => { clearTimeout(wait); wait = setTimeout(() => { gaveUp = true; try { ac && ac.abort(); } catch (e) {} }, 25000); };
+  arm();
+  chContext(text).then(ctx => fetch(CHAT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ac ? ac.signal : undefined,
     body: JSON.stringify({ msgs: CH.msgs.slice(-12), ctx, style: CHAT_STYLE, name: typeof firstName === 'function' ? firstName() : '' }) }))
     .then(r => {
       if (!r.ok || !/event-stream/.test(r.headers.get('content-type') || '') || !r.body) {
@@ -155,7 +173,7 @@ function chSend(text){
       const paint = () => { if (!bubble) { typing && typing.remove(); bubble = chAdd('a', ''); } bubble.querySelector('.cb').innerHTML = fmtMsg(all); const log = document.getElementById('chlog'); log && (log.scrollTop = log.scrollHeight); };
       const pump = () => reader.read().then(({ value, done: end }) => {
         if (value) {
-          buf += dec.decode(value, { stream: true }); let i;
+          arm(); buf += dec.decode(value, { stream: true }); let i;
           while ((i = buf.indexOf('\n\n')) >= 0) {
             const line = buf.slice(0, i).trim(); buf = buf.slice(i + 2);
             if (!line.startsWith('data:')) continue; const p = line.slice(5).trim(); if (p === '[DONE]') continue;
@@ -163,11 +181,13 @@ function chSend(text){
           }
         }
         if (!end) return pump();
-        chBusy = false; typing && typing.remove();
+        clearTimeout(wait); chBusy = false; typing && typing.remove();
         if (all.trim()) { CH.msgs.push({ r: 'a', t: all }); chSave(); sfx('tap'); } else done('Ой, я потеряла мысль. Спроси ещё раз?', false);
       });
       return pump();
     })
-    .catch(() => done('Не получается связаться 😔 Проверь интернет и попробуй ещё раз', false));
+    .catch(() => { clearTimeout(wait);
+      if (typing && !typing.isConnected) { chBusy = false; return; }   // часть ответа уже на экране
+      done(gaveUp ? 'Ой, я сейчас очень долго думаю 😔 Напиши мне ещё раз через минутку' : 'Не получается связаться 😔 Проверь интернет и попробуй ещё раз', false); });
 }
 if (CHAT_URL || location.search.indexOf('chat') >= 0) chatBtn();
