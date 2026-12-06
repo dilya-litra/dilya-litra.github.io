@@ -28,10 +28,9 @@
     'Пятничный повтор': [[20, 'повтор']],
     'Зачет': [[150, 'без ошибок'], [0, 'пропуск, предупредила'], [-50, 'пропуск без предупреждения']],
     'Практика': [[150, 'была'], [0, 'пропуск, предупредила'], [-50, 'пропуск без предупреждения']],
-    'РТ': [[60, ''], [30, '']],
     'Другое': [],
   };
-  const TICON = { 'Пересказ': '🗣️', 'Пятничный повтор': '🔁', 'Зачет': '🎓', 'Практика': '👩‍🏫', 'РТ': '📓', 'Другое': '✨' };
+  const TICON = { 'Пересказ': '🗣️', 'Пятничный повтор': '🔁', 'Зачет': '🎓', 'Практика': '👩‍🏫', 'Тест': '✅', 'РТ': '📓', 'Другое': '✨' };
 
   let D = null;            // данные панели
   let demo = false;
@@ -232,7 +231,7 @@
   }
   function ptLine(p) {
     const s = stu(p.sid); const mine = isAdmin() || p.byKey === (D.me.key || '');
-    return `<div class="ln"><span style="font-size:20px">${TICON[p.type] || '✨'}</span><div class="tt"><b>${esc(p.type)}${p.work ? ': ' + esc(p.work) : ''}</b><span>${esc(hd(p.date))}${U.scr !== 'student' && s ? ' · ' + esc(s.name) : ''}${p.by ? ' · ' + esc(p.by) : ''}${p.note ? ' · ' + esc(p.note) : ''}</span></div><span class="num ${p.pts < 0 ? 'neg' : ''}">${p.pts > 0 ? '+' : ''}${p.pts}</span>${mine ? `<button class="x" data-pdel="${esc(p.id)}" aria-label="Удалить">✕</button>` : ''}</div>`;
+    return `<div class="ln"><span style="font-size:20px">${TICON[p.type] || '✨'}</span><div class="tt"><b>${esc(p.type)}${p.work ? ': ' + esc(p.type === 'Тест' ? title(p.work) : p.work) : ''}</b><span>${esc(hd(p.date))}${U.scr !== 'student' && s ? ' · ' + esc(s.name) : ''}${p.by ? ' · ' + esc(p.by) : ''}${p.note ? ' · ' + esc(p.note) : ''}</span></div><span class="num ${p.pts < 0 ? 'neg' : ''}">${p.pts > 0 ? '+' : ''}${p.pts}</span>${mine ? `<button class="x" data-pdel="${esc(p.id)}" aria-label="Удалить">✕</button>` : ''}</div>`;
   }
 
   /* --- проверка пересказов --- */
@@ -428,8 +427,12 @@
       const r = s.data.retell; const first = Object.keys(r)[0];
       if (first && r[first][1]) points.push({ id: 'p' + k++, date: r[first][1], sid: s.id, type: 'Пересказ', pts: 30, work: title(first), note: '', by: 'Айгерим', byKey: s.curator });
     });
+    students.forEach((s, i) => {
+      Object.keys(s.data.tests).forEach((id, j) => { const [g, m] = s.data.tests[id]; points.push({ id: 'p' + k++, date: back((i + j * 2) % 9), sid: s.id, type: 'Тест', pts: Math.round(20 * g / m), work: id, note: g + ' из ' + m, by: 'авто', byKey: 'auto' }); });
+      const rg = 60 - (i * 7) % 25; points.push({ id: 'p' + k++, date: back(3 + i % 2), sid: s.id, type: 'РТ', pts: rg, work: 'Неделя 10', note: rg + ' из 60 верных', by: 'авто', byKey: 'auto' });
+    });
     points.forEach((p) => { if (!p.by) p.by = 'Айгерим'; });
-    return { ok: true, role: 'admin', me: { id: '0', key: 'admin', name: 'Диля' }, curators, students, points, rating: null, ratingPts: null, week: dk(mon), types: ['Пересказ', 'Пятничный повтор', 'Зачет', 'Практика', 'РТ', 'Другое'] };
+    return { ok: true, role: 'admin', me: { id: '0', key: 'admin', name: 'Диля' }, curators, students, points, rating: null, ratingPts: null, week: dk(mon), types: ['Пересказ', 'Пятничный повтор', 'Зачет', 'Практика', 'Другое'] };
   }
 
   /* ---------- снаружи ---------- */

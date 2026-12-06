@@ -4,7 +4,8 @@
    Что делает:
      1) принимает прогресс учениц из бота (план, тесты, пересказы)
      2) отдает панель тебе и кураторам (только по их Телеграму)
-     3) хранит баллы: пересказы, зачеты, практики, РТ
+     3) хранит баллы: пересказы, зачеты, практики (ставит куратор)
+     4) сам начисляет баллы за тесты и РТ (первая попытка, по верным ответам)
    Токен бота НЕ пишется в код: он хранится в «Свойствах скрипта» (BOT_TOKEN)
    ===================================================================== */
 
@@ -17,7 +18,10 @@ const HEAD = {
   cu: ['Ник', 'tg_id', 'Имя', 'Роль', 'Потоки'],
   pt: ['id', 'Дата', 'tg_id', 'Ученица', 'Тип', 'Баллы', 'Произведение', 'Комментарий', 'Поставил', 'Записано', 'Кто (ключ)'],
 };
-const TYPES = ['Пересказ', 'Пятничный повтор', 'Зачет', 'Практика', 'РТ', 'Другое'];
+const TYPES = ['Пересказ', 'Пятничный повтор', 'Зачет', 'Практика', 'Тест', 'РТ', 'Другое'];
+const MANUAL = ['Пересказ', 'Пятничный повтор', 'Зачет', 'Практика', 'Другое'];   // эти ставит куратор
+const TEST_MAX = 20;   // тест по уроку: до 20 баллов по верным ответам
+const RT_MAX = 60;     // рабочая тетрадь: до 60 баллов по верным ответам
 
 /* ---------- запуск один раз ---------- */
 function setup() {
@@ -54,6 +58,7 @@ function doPost(e) {
     const a = req.action;
     if (a === 'hello') return out({ ok: true, role: who.role, name: who.name });
     if (a === 'sync') return out(sync(user, req.data || {}));
+    if (a === 'rt') { autoPoints(String(user.id), String(user.first_name || ''), { rt: { [req.week]: [0, req.g, req.m] } }); return out({ ok: true }); }
     if (who.role === 'student') return out({ ok: false, error: 'Нет доступа' });
     if (a === 'panel') return out(panel(who));
     if (a === 'points') return out(addPoints(who, req));
@@ -140,9 +145,32 @@ function sync(u, d) {
     Number(d.done) || 0, Number(d.total) || 0, tk.length, avg, String(d.goal || '').slice(0, 10), String(d.ent || ''), data];
   if (row) s.getRange(row._row, 1, 1, vals.length).setValues([vals]);
   else s.appendRow(vals);
+  autoPoints(id, vals[1], d);
   const mine = rows('pt').filter((p) => String(p.tg_id) === id);
   const wk = weekStart();
   return { ok: true, role: 'student', week: mine.filter((p) => fmtDate(p['Дата']) >= wk).reduce((a, p) => a + Number(p['Баллы'] || 0), 0), total: mine.reduce((a, p) => a + Number(p['Баллы'] || 0), 0) };
+}
+/* ---------- баллы за тесты и РТ считаются сами ----------
+   Засчитывается первый результат: запись появляется один раз и потом не меняется. */
+function autoPoints(id, name, d) {
+  const s = sheet('pt');
+  const have = new Set(s.getRange(1, 1, Math.max(1, s.getLastRow()), 1).getValues().map((r) => String(r[0])));
+  const add = [], t = d.tests || {}, rt = d.rt || {}, at = now();
+  Object.keys(t).forEach((les) => {
+    const got = Number(t[les][0]), max = Number(t[les][1]);
+    if (!(max > 0) || !(got >= 0) || got > max) return;
+    const key = 'auto-t-' + id + '-' + les;
+    if (have.has(key)) return;
+    add.push([key, at.slice(0, 10), id, name, 'Тест', Math.round(TEST_MAX * got / max), les, got + ' из ' + max, 'авто', at, 'auto']);
+  });
+  Object.keys(rt).forEach((w) => {
+    const g = Number(rt[w][1]), m = Number(rt[w][2]);
+    if (!/^\d{1,2}$/.test(w) || !(m > 0) || !(g >= 0) || g > m) return;
+    const key = 'auto-r-' + id + '-w' + w;
+    if (have.has(key)) return;
+    add.push([key, at.slice(0, 10), id, name, 'РТ', Math.round(RT_MAX * g / m), 'Неделя ' + w, g + ' из ' + m + ' верных', 'авто', at, 'auto']);
+  });
+  if (add.length) s.getRange(s.getLastRow() + 1, 1, add.length, add[0].length).setValues(add);
 }
 function weekStart() {
   const p = now().slice(0, 10).split('-').map(Number);
@@ -167,7 +195,7 @@ function panel(who) {
   // рейтинг видят все кураторы целиком, чтобы сравнивать потоки
   const rating = all.map((s) => ({ id: s.id, name: s.name, stream: s.stream, curator: s.curator }));
   const allPts = who.role === 'admin' ? null : rows('pt').map((p) => ({ sid: String(p.tg_id), date: fmtDate(p['Дата']), pts: Number(p['Баллы']) || 0 }));
-  return { ok: true, role: who.role, me: { id: who.id, key: who.key, name: who.name }, curators: cur, students, points: pts, rating, ratingPts: allPts, week: weekStart(), types: TYPES };
+  return { ok: true, role: who.role, me: { id: who.id, key: who.key, name: who.name }, curators: cur, students, points: pts, rating, ratingPts: allPts, week: weekStart(), types: MANUAL };
 }
 
 function canTouch(who, sid) {

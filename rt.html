@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#FBF8F4">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="js/data.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Marck+Script&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -242,6 +243,12 @@ function render() {
   else html += `<div class="scr"><button class="dbtn light" data-top="1">Наверх</button></div>`;
   const y = window.scrollY; $('#app').innerHTML = html; window.scrollTo(0, y);
 }
+/* результат сразу уходит в панель кураторов, баллы считает сервер */
+function sendRT() {
+  const api = typeof CONFIG !== 'undefined' && CONFIG.panel;
+  if (!api || !done || !tg || !tg.initData) return;
+  fetch(api, { method: 'POST', body: JSON.stringify({ action: 'rt', init: tg.initData, week: String(W), g: done.g, m: done.m }) }).catch(() => {});
+}
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
 
 document.addEventListener('click', (e) => {
@@ -258,7 +265,7 @@ document.addEventListener('click', (e) => {
   else if (t && d.qp != null) { A[i] = (A[i] || []).filter((_, p) => p !== +d.qp); }
   else if (d.submit) {
     const left = T.map((_, j) => j).filter((j) => !answered(j));
-    const go = () => { const r = total(); done = { pts: r.pts, g: r.g, m: r.m, at: new Date().toISOString() }; save(); haptic(true); render(); window.scrollTo(0, 0); };
+    const go = () => { const r = total(); done = { pts: r.pts, g: r.g, m: r.m, at: new Date().toISOString() }; save(); sendRT(); haptic(true); render(); window.scrollTo(0, 0); };
     if (left.length) { const msg = 'Не отвечено заданий: ' + left.length + '. Всё равно сдать?'; if (tg && tg.showConfirm && tg.initData) tg.showConfirm(msg, (ok) => ok && go()); else if (confirm(msg)) go(); else document.getElementById('t' + left[0]).scrollIntoView({ behavior: 'smooth', block: 'center' }); }
     else go();
     return;

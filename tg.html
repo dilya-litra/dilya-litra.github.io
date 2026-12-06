@@ -405,6 +405,8 @@ function syncData() {
   const st = siteStore(), L = st.lessons || {}, tests = {}, wrong = {}, retell = {};
   Object.keys(L).forEach((id) => { const l = lessonById(id); if (l && L[id].test != null) tests[id] = [L[id].test, l.max || 29]; });
   Object.keys(st.wrong || {}).forEach((id) => { if (lessonById(id)) wrong[id] = st.wrong[id]; });
+  const rt = {};   // рабочие тетради (rt.html): [баллы, верных, всего]
+  try { Object.keys(localStorage).forEach((k) => { const m = k.match(/^dilyaRT\.v1\.w(\d+)$/); if (!m) return; const x = JSON.parse(localStorage.getItem(k)) || {}; if (x.done) rt[m[1]] = [x.done.pts, x.done.g, x.done.m]; }); } catch (e) {}
   const tk = dkey(today()); let done = 0, total = 0, late = 0, due = 0;
   Object.keys(S.plan.days).forEach((k) => S.plan.days[k].filter(visible).forEach((t) => {
     total++; if (k <= tk) due++; if (S.done[t]) done++; else if (k < tk) late++;
@@ -412,9 +414,9 @@ function syncData() {
     if (kind === 'retell' && k <= tk) retell[id] = [k, S.done[t] ? ((S.doneAt || {})[t] || '?') : ''];
   }));
   const wk = Object.keys(S.plan.weeks).sort(), cw = dkey(monday(today()));
-  if (S.plan.pending) return { name: S.name, created: S.created, streak: 0, xp: S.xp, done: 0, total: 0, goal: S.goal, stream: S.stream, tests, wrong, retell: {}, week: [], hard: [], plan: { cls: CLS[S.cls] || '' } };
+  if (S.plan.pending) return { name: S.name, created: S.created, streak: 0, xp: S.xp, done: 0, total: 0, goal: S.goal, stream: S.stream, tests, rt, wrong, retell: {}, week: [], hard: [], plan: { cls: CLS[S.cls] || '' } };
   return { name: S.name, created: S.created, streak: streak(), xp: S.xp, done, total, goal: S.goal, ent: S.plan.end, stream: S.stream,
-    tests, wrong, retell, week: S.plan.weeks[cw] || [], hard: [],
+    tests, rt, wrong, retell, week: S.plan.weeks[cw] || [], hard: [],
     plan: { late, due, end: S.plan.end, weeks: wk.length, wn: S.plan.wnum[cw] || 0, cls: CLS[S.cls] || '' } };
 }
 let syncT = null;
