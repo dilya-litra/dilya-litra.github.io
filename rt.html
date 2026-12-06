@@ -77,6 +77,20 @@ button{font-family:inherit;cursor:pointer}
 .res img{width:120px;height:120px;object-fit:contain}
 .big{font-family:var(--serif);font-size:62px;font-weight:700;color:var(--burg);line-height:1}
 .sticky{position:sticky;bottom:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#FBF4EE 30%);display:flex;flex-direction:column;gap:6px}
+.ql{display:flex;flex-wrap:wrap;gap:6px;min-height:52px;padding:10px;border:2px dashed #D9C4BE;border-radius:14px;background:#fff}
+.ql .ph{font-size:13px;color:var(--muted);align-self:center}
+.ql.ok{border:2px solid var(--ok);background:var(--okbg)}.ql.no{border:2px solid var(--bad);background:var(--badbg)}
+.cw{display:grid;gap:3px;margin:0 auto;width:100%;max-width:360px}
+.cw i{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:clamp(13px,4.2vw,19px);color:var(--ink);text-transform:uppercase}
+.cw i.c{background:#fff;border:2px solid #D9C4BE;border-radius:6px}
+.cw i.c.on{border-color:var(--burg);background:var(--pink)}
+.cw i.c.ok{border-color:var(--ok);background:var(--okbg)}.cw i.c.no{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+.cw i sup{position:absolute;top:1px;left:3px;font-size:9px;font-weight:800;color:var(--label);line-height:1}
+.cq{display:flex;flex-direction:column;gap:7px}
+.cq h4{margin:6px 0 0;font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--label);text-transform:uppercase}
+.cq label{display:flex;flex-direction:column;gap:5px;font-size:13.5px;font-weight:600;line-height:1.4}
+.cq label b{color:var(--burg)}
+.cq .inp{padding:10px 12px;text-transform:uppercase;letter-spacing:.18em;font-weight:800}
 .toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;font-weight:700;z-index:50;max-width:90%;text-align:center}
 </style>
 </head>
@@ -115,6 +129,8 @@ function score(i) {
   if (t.t === 'match') return [t.l.reduce((n, _, k) => n + ((a || {})[k] === k ? 1 : 0), 0), t.l.length];
   if (t.t === 'order') { const s = a || []; return [t.o.reduce((n, _, k) => n + (s[k] === k ? 1 : 0), 0), t.o.length]; }
   if (t.t === 'input') return [t.a.map(norm).includes(norm(a || '')) ? 1 : 0, 1];
+  if (t.t === 'quote') { const W = qWords(t); return [(a || []).map((k) => W[k]).join(' ') === W.join(' ') ? 1 : 0, 1]; }
+  if (t.t === 'cross') return [t.words.reduce((n, w, k) => n + (norm((a || {})[k] || '') === norm(w.w) ? 1 : 0), 0), t.words.length];
   return [0, 1];
 }
 function answered(i) {
@@ -125,9 +141,24 @@ function answered(i) {
   if (t.t === 'match') return Object.keys(a).length === t.l.length;
   if (t.t === 'order') return a.length === t.o.length;
   if (t.t === 'input') return norm(a).length > 0;
+  if (t.t === 'quote') return a.length === qWords(t).length;
+  if (t.t === 'cross') return t.words.every((w, k) => String(a[k] || '').length === w.w.length);
   return true;
 }
 function total() { let g = 0, m = 0; T.forEach((_, i) => { const [x, y] = score(i); g += x; m += y; }); return { g, m, pts: Math.round((D.max * g) / m) }; }
+
+const qWords = (t) => t.w.replace(/ - /g, ' ').split(/\s+/);
+/* кроссворд: номера клеток и буквы из ответов */
+function cwNums(t) { const st = {}; let n = 0; const keys = [...new Set(t.words.map((w) => w.r * 100 + w.c))].sort((x, y) => x - y); keys.forEach((k) => { st[k] = ++n; }); return t.words.map((w) => st[w.r * 100 + w.c]); }
+function cwGrid(i) {
+  const t = T[i], a = A[i] || {}, lock = !!done, nums = cwNums(t), cell = {};
+  t.words.forEach((w, k) => { const typed = String(a[k] || '').toUpperCase(); const ok = norm(typed) === norm(w.w);
+    for (let j = 0; j < w.w.length; j++) { const key = (w.d === 'd' ? w.r + j : w.r) + ',' + (w.d === 'd' ? w.c : w.c + j); const c = cell[key] || (cell[key] = { ch: '', st: '' });
+      if (typed[j]) c.ch = typed[j]; if (lock) { if (!ok) { c.ch = w.w[j]; c.st = c.st || 'no'; } else if (!c.st) c.st = 'ok'; if (ok && c.st === 'no') c.st = 'no'; } else if (typed[j]) c.st = 'on'; } });
+  const start = {}; t.words.forEach((w, k) => { start[w.r + ',' + w.c] = nums[k]; });
+  let h = ''; for (let r = 0; r < t.rows; r++) for (let c = 0; c < t.cols; c++) { const k = r + ',' + c, x = cell[k]; h += x ? `<i class="c ${x.st}">${start[k] ? `<sup>${start[k]}</sup>` : ''}${esc(x.ch)}</i>` : '<i></i>'; }
+  return `<div class="cw" style="grid-template-columns:repeat(${t.cols},1fr)">${h}</div>`;
+}
 
 /* ---------- отрисовка заданий ---------- */
 let pickL = null;
@@ -161,6 +192,19 @@ function taskHtml(i, n) {
     body = shuffled(t.o.length, R).map((k) => { const pos = s.indexOf(k); let c = pos >= 0 ? 'on' : ''; if (lock) c = pos === k ? 'ok' : 'no'; return `<button class="opt ${c}" data-i="${i}" data-o="${k}" ${lock ? 'disabled' : ''}><span class="num ${pos < 0 ? 'empty' : ''}">${pos >= 0 ? pos + 1 : ''}</span>${esc(t.o[k])}</button>`; }).join('');
     if (!lock && s.length) body += `<button class="lnk" data-i="${i}" data-oreset="1">Начать заново</button>`;
     if (lock && score(i)[0] < t.o.length) fix = 'Верный порядок: ' + t.o.map((x, k) => (k + 1) + ') ' + esc(x)).join(' ');
+  } else if (t.t === 'quote') {
+    hint = 'Нажимай на слова по порядку. Нажми на слово в строке, чтобы убрать его';
+    const W = qWords(t), s = a || [], used = new Set(s);
+    const ok = lock && score(i)[0] === 1;
+    body = `<div class="ql ${lock ? (ok ? 'ok' : 'no') : ''}">${s.length ? s.map((k, p) => `<button class="chip on" data-i="${i}" data-qp="${p}" ${lock ? 'disabled' : ''}>${esc(W[k])}</button>`).join('') : '<span class="ph">Здесь появится цитата</span>'}</div>`;
+    if (!lock) body += `<div class="row">${shuffled(W.length, R).filter((k) => !used.has(k)).map((k) => `<button class="chip" data-i="${i}" data-qw="${k}">${esc(W[k])}</button>`).join('')}</div>`;
+    if (lock && !ok) fix = 'Верно: «' + esc(t.w) + '»';
+  } else if (t.t === 'cross') {
+    hint = 'Впиши ответы под кроссвордом, буквы появятся в клетках';
+    const nums = cwNums(t), a2 = a || {};
+    const list = (d) => t.words.map((w, k) => [w, k]).filter(([w]) => w.d === d).sort((x, y) => nums[x[1]] - nums[y[1]]).map(([w, k]) => { const ok = norm(a2[k] || '') === norm(w.w); return `<label><span><b>${nums[k]}.</b> ${esc(w.q)} <span class="small">(${w.w.length} букв)</span></span><input class="inp ${lock ? (ok ? 'ok' : 'no') : ''}" data-i="${i}" data-cw="${k}" maxlength="${w.w.length}" value="${esc(a2[k] || '')}" ${lock ? 'disabled' : ''} autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`; }).join('');
+    body = `<div data-cwg="${i}">${cwGrid(i)}</div><div class="cq"><h4>По горизонтали</h4>${list('a')}<h4>По вертикали</h4>${list('d')}</div>`;
+    if (lock && score(i)[0] < t.words.length) fix = 'Неверные слова показаны в клетках красным';
   } else if (t.t === 'input') {
     const ok = lock && score(i)[0] === 1;
     body = `<input class="inp ${lock ? (ok ? 'ok' : 'no') : ''}" data-i="${i}" data-inp="1" value="${esc(a || '')}" placeholder="Твой ответ" ${lock ? 'disabled' : ''} autocomplete="off">`;
@@ -210,6 +254,8 @@ document.addEventListener('click', (e) => {
   else if (t && d.mr != null) { const k = +d.mr; A[i] = A[i] || {}; const holder = Object.keys(A[i]).find((l) => A[i][l] === k); if (holder != null) delete A[i][holder]; else if (pickL != null) { A[i][pickL] = k; pickL = null; } else { toast('Сначала выбери пункт слева'); return; } }
   else if (t && d.o != null) { const k = +d.o; A[i] = A[i] || []; const p = A[i].indexOf(k); if (p >= 0) A[i] = A[i].slice(0, p); else A[i].push(k); }
   else if (t && d.oreset) { A[i] = []; }
+  else if (t && d.qw != null) { A[i] = (A[i] || []).concat(+d.qw); }
+  else if (t && d.qp != null) { A[i] = (A[i] || []).filter((_, p) => p !== +d.qp); }
   else if (d.submit) {
     const left = T.map((_, j) => j).filter((j) => !answered(j));
     const go = () => { const r = total(); done = { pts: r.pts, g: r.g, m: r.m, at: new Date().toISOString() }; save(); haptic(true); render(); window.scrollTo(0, 0); };
@@ -219,7 +265,9 @@ document.addEventListener('click', (e) => {
   } else return;
   haptic(); save(); render();
 });
-document.addEventListener('input', (e) => { const el = e.target; if (el.dataset.inp && !done) { A[+el.dataset.i] = el.value; save(); const c = T.filter((_, i) => answered(i)).length; const s = $('.top span'); if (s) s.textContent = c + ' / ' + T.length; const sm = $('.sticky .small'); if (sm) sm.textContent = 'Отвечено ' + c + ' из ' + T.length; } });
+document.addEventListener('input', (e) => { const el = e.target;
+  if (el.dataset.cw != null && !done) { const i = +el.dataset.i; A[i] = A[i] || {}; A[i][el.dataset.cw] = el.value.replace(/[^А-Яа-яЁё]/g, '').toUpperCase(); el.value = A[i][el.dataset.cw]; save(); const g = document.querySelector('[data-cwg="' + i + '"]'); if (g) g.innerHTML = cwGrid(i); }
+  if ((el.dataset.inp || el.dataset.cw != null) && !done) { if (el.dataset.inp) A[+el.dataset.i] = el.value; save(); const c = T.filter((_, i) => answered(i)).length; const s = $('.top span'); if (s) s.textContent = c + ' / ' + T.length; const sm = $('.sticky .small'); if (sm) sm.textContent = 'Отвечено ' + c + ' из ' + T.length; } });
 
 fetch('data/rt/' + W + '.json').then((r) => r.json()).then((d) => { D = d; T = d.parts.flatMap((p) => p.tasks); render(); })
   .catch(() => { $('#app').innerHTML = '<div class="scr"><div class="card"><p class="lead">Рабочая тетрадь этой недели пока не готова 💗</p></div></div>'; });
