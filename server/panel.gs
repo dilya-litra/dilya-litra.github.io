@@ -6,7 +6,6 @@
      2) отдает панель тебе и кураторам (только по их Телеграму)
      3) хранит баллы: пересказы, зачеты, практики (ставит куратор)
      4) сам начисляет баллы за тесты и РТ (первая попытка, по верным ответам)
-     5) принимает тесты и РТ с сайта в браузере по коду ученицы из бота
    Токен бота НЕ пишется в код: он хранится в «Свойствах скрипта» (BOT_TOKEN)
    ===================================================================== */
 
@@ -50,7 +49,6 @@ function doGet() { return out({ ok: true, hello: 'dilya.litra' }); }
 function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ ok: false, error: 'bad json' }); }
-  if (req.action === 'site') return out(fromSite(req));
   const user = checkInit(req.init);
   if (!user) return out({ ok: false, error: 'Открой через бота @dilya_litra_bot' });
   const lock = LockService.getScriptLock();
@@ -148,33 +146,9 @@ function sync(u, d) {
   if (row) s.getRange(row._row, 1, 1, vals.length).setValues([vals]);
   else s.appendRow(vals);
   autoPoints(id, vals[1], d);
-  return Object.assign({ ok: true, role: 'student', code: siteCode(id) }, pointsOf(id));
-}
-function pointsOf(id) {
-  const mine = rows('pt').filter((p) => String(p.tg_id) === String(id)), wk = weekStart();
-  return { week: mine.filter((p) => fmtDate(p['Дата']) >= wk).reduce((a, p) => a + Number(p['Баллы'] || 0), 0), total: mine.reduce((a, p) => a + Number(p['Баллы'] || 0), 0) };
-}
-
-/* ---------- сайт в браузере: ученица входит кодом из бота (вкладка «Я») ---------- */
-function siteCode(id) {
-  const token = PropertiesService.getScriptProperties().getProperty('BOT_TOKEN') || '';
-  const b = Utilities.computeHmacSha256Signature('site:' + id, token);
-  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let c = ''; for (let i = 0; i < 6; i++) c += A[(b[i] & 255) % A.length];
-  return c;
-}
-function fromSite(q) {
-  const code = String(q.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (code.length !== 6) return { ok: false, error: 'Код из 6 знаков: открой бота, вкладка «Я»' };
-  const lock = LockService.getScriptLock();
-  try {
-    lock.waitLock(20000);
-    const st = rows('st').find((r) => siteCode(String(r.tg_id)) === code);
-    if (!st) return { ok: false, error: 'Код не подошел. Проверь его в боте, вкладка «Я»' };
-    const id = String(st.tg_id);
-    autoPoints(id, String(st['Имя'] || ''), { tests: q.tests || {}, rt: q.rt || {} });
-    return Object.assign({ ok: true, name: String(st['Имя'] || ''), stream: String(st['Поток'] || '') }, pointsOf(id));
-  } finally { try { lock.releaseLock(); } catch (x) {} }
+  const mine = rows('pt').filter((p) => String(p.tg_id) === id);
+  const wk = weekStart();
+  return { ok: true, role: 'student', week: mine.filter((p) => fmtDate(p['Дата']) >= wk).reduce((a, p) => a + Number(p['Баллы'] || 0), 0), total: mine.reduce((a, p) => a + Number(p['Баллы'] || 0), 0) };
 }
 /* ---------- баллы за тесты и РТ считаются сами ----------
    Засчитывается первый результат: запись появляется один раз и потом не меняется. */

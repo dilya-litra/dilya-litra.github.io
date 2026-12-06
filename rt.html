@@ -246,10 +246,8 @@ function render() {
 /* результат сразу уходит в панель кураторов, баллы считает сервер */
 function sendRT() {
   const api = typeof CONFIG !== 'undefined' && CONFIG.panel;
-  if (!api || !done) return;
-  if (tg && tg.initData) { fetch(api, { method: 'POST', body: JSON.stringify({ action: 'rt', init: tg.initData, week: String(W), g: done.g, m: done.m }) }).catch(() => {}); return; }
-  let code = ''; try { code = (JSON.parse(localStorage.getItem('dilyaLitra.v1')) || {}).tgc || ''; } catch (e) {}
-  if (code) fetch(api, { method: 'POST', body: JSON.stringify({ action: 'site', code, tests: {}, rt: { [W]: [done.pts, done.g, done.m] } }) }).catch(() => {});
+  if (!api || !done || !tg || !tg.initData) return;
+  fetch(api, { method: 'POST', body: JSON.stringify({ action: 'rt', init: tg.initData, week: String(W), g: done.g, m: done.m }) }).catch(() => {});
 }
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
 

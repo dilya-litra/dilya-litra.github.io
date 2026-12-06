@@ -553,11 +553,6 @@ function renderMe(){
         <a class="dbtn ghost" href="intro.html">Посмотреть ещё раз</a>
       </div>
       <div class="card">
-        <h3>🏆 Баллы в рейтинге курса</h3>
-        ${store.tgc ? `<p class="muted">Ты вошла как <b>${esc(store.tgName || 'ученица')}</b>. Баллы за тесты и РТ засчитываются и здесь, и в боте.</p>${store.tgPts ? `<p class="muted">🏆 ${store.tgPts.week} за неделю · 💎 ${store.tgPts.total} всего</p>` : ''}<button class="dbtn ghost" onclick="unlinkTg()">Выйти</button>`
-        : `<p class="muted">Чтобы баллы за тесты и РТ на сайте попадали в рейтинг, введи код из бота @${CONFIG.bot} (вкладка «Я»).</p><input id="tgc" maxlength="8" autocapitalize="characters" autocomplete="off" placeholder="Например, K7QF2M" style="width:100%;padding:12px 14px;border:2px solid #E9DCD3;border-radius:14px;font-size:18px;letter-spacing:.15em;text-transform:uppercase;margin:4px 0 10px"><button class="dbtn" onclick="linkTg()">Войти по коду</button>`}
-      </div>
-      <div class="card">
         <h3>✈️ Офлайн</h3>
         <p class="muted">Скачай все конспекты и тесты, чтобы заниматься без интернета.</p>
         <button class="dbtn ghost" id="offl">Скачать все уроки</button>

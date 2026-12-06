@@ -254,22 +254,6 @@ function push(){
     api({ action: 'save', code: store.code, data, wrong: store.wrong || {}, stats: stats() }).catch(() => {});
   }, 1500);
 }
-/* баллы за тесты и РТ в панель кураторов, когда сайт открыт в браузере (вход кодом из бота) */
-function tgSync(){
-  if (!CONFIG.panel || !store.tgc) return Promise.resolve(null);
-  const tests = {}; Object.keys(store.lessons || {}).forEach(id => { const l = LESSONS.find(x => x.id === id); const t = store.lessons[id].test; if (l && l.max && t != null) tests[id] = [t, l.max]; });
-  const rt = {}; try { Object.keys(localStorage).forEach(k => { const m = k.match(/^dilyaRT\.v1\.w(\d+)$/); if (!m) return; const x = JSON.parse(localStorage.getItem(k)) || {}; if (x.done) rt[m[1]] = [x.done.pts, x.done.g, x.done.m]; }); } catch (e) {}
-  return fetch(CONFIG.panel, { method: 'POST', body: JSON.stringify({ action: 'site', code: store.tgc, tests, rt }) }).then(r => r.json())
-    .then(r => { if (r && r.ok) { store.tgName = r.name; store.tgPts = { week: r.week, total: r.total }; persist(); } return r; }).catch(() => null);
-}
-function linkTg(){
-  const el = document.getElementById('tgc'); const code = (el && el.value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (code.length !== 6) { toast('🔑', 'Код из 6 знаков', 'Он есть в боте во вкладке «Я»'); return; }
-  if (!CONFIG.panel) { toast('🔑', 'Скоро заработает', 'Баллы с сайта пока не подключены'); return; }
-  const old = store.tgc; store.tgc = code;
-  tgSync().then(r => { if (r && r.ok) { toast('💗', 'Готово, ' + (r.name || '').split(' ')[0] + '!', 'Баллы за тесты и РТ теперь засчитываются'); } else { store.tgc = old; persist(); toast('🔑', 'Код не подошел', (r && r.error) || 'Проверь интернет и попробуй еще раз'); } renderMe(); });
-}
-function unlinkTg(){ delete store.tgc; delete store.tgName; delete store.tgPts; persist(); renderMe(); }
 function mergeRemote(d){
   d = d || {};
   const lessons = Object.assign({}, d.lessons || {});
@@ -773,7 +757,7 @@ document.addEventListener('keydown', e => {
 function confetti(){ return '<div class="confetti" aria-hidden="true">' + Array.from({ length: 40 }, (_, k) => `<i style="left:${(k * 37) % 100}%;animation-delay:${(k % 10) * .15}s;background:${['#6B2633', '#D9A3AA', '#B0704A', '#F1D6D4', '#A9823A'][k % 5]}"></i>`).join('') + '</div>'; }
 function drawDuoEnd(win){
   const L = D.L, max = L.max, before = xpTotal();
-  if (win) { const p = prog(L.id); const first = p.test == null; if (first || D.got > p.test) p.test = D.got; if (D.got === max) (store.perf = store.perf || {})[L.id] = 1; save(); tgSync(); D.xp = xpTotal() - before; sfx('done'); }
+  if (win) { const p = prog(L.id); const first = p.test == null; if (first || D.got > p.test) p.test = D.got; if (D.got === max) (store.perf = store.perf || {})[L.id] = 1; save(); D.xp = xpTotal() - before; sfx('done'); }
   const acc = Math.round(D.right / D.items.length * 100);
   const nxt = READY_ORDER[READY_ORDER.findIndex(x => x.id === L.id) + 1];
   app.innerHTML = `
@@ -888,4 +872,3 @@ function drawReviewEnd(){
     </div>
   </div>`;
 }
-setTimeout(() => { tgSync(); }, 3000);
