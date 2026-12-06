@@ -8,7 +8,11 @@ let store = {};
 try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; }
 store.lessons = store.lessons || {};
 /* поток из бота: сайт сразу открывается на неделе своего потока */
-try { const qs = new URLSearchParams(location.search).get('st'); if (qs && /^\d{1,2}$/.test(qs)) { store.stream = qs; localStorage.setItem(KEY, JSON.stringify(store)); } } catch (e) {}
+try {
+  let qs = new URLSearchParams(location.search).get('st');
+  if (!qs) { const tgS = JSON.parse(localStorage.getItem('dilyaTG.v1') || '{}'); qs = tgS && tgS.stream ? String(tgS.stream) : ''; }
+  if (qs && /^\d{1,2}$/.test(qs) && store.stream !== qs) { store.stream = qs; localStorage.setItem(KEY, JSON.stringify(store)); }
+} catch (e) {}
 
 /* ---------- мелочи ---------- */
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
