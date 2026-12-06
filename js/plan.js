@@ -89,12 +89,28 @@ const SCHED_STREAM = {
   '3': { 1: [['18:00', '19:00', 'Урок по темам недели (эфир)', 'burg']], 4: [['18:00', '19:00', 'Практика по литературе', 'burg']], 5: [['19:00', '20:00', 'Общая практика', 'burg']] },
   '4': {}
 };
+/* разовые переносы: { поток: { дата: { remove: [названия], add: [[начало, конец, название, цвет]] } } } */
+const SCHED_ONCE = {
+  '3': {
+    '2026-12-7': { remove: ['Урок по темам недели (эфир)'] },
+    '2026-12-9': { add: [['19:30', '20:30', 'Урок по темам недели (эфир)', 'burg']] }
+  }
+};
+function applyOnce(dk, st){
+  const o = (SCHED_ONCE[st] || {})[dk]; if (!o) return;
+  store.planOnce = store.planOnce || {};
+  const key = dk + '|' + st; if (store.planOnce[key]) return;
+  const list = dayPlan(dk);
+  (o.remove || []).forEach(t => { const i = list.findIndex(b => b.auto && b.t === t); if (i >= 0) list.splice(i, 1); });
+  (o.add || []).forEach(([s, e, t, c], i) => { if (!list.some(b => b.t === t)) list.push({ id: 'o' + dk.replace(/-/g, '') + i, t, s, e, c: c || 'burg', subs: [], auto: 1 }); });
+  store.planOnce[key] = 1; persist();
+}
 function autoFill(dk){
   const st = typeof stream === 'function' ? stream() : '';
   if (!st || dayDiff(today(), dk) < 0) return;
   store.planAuto = store.planAuto || {};
   const key = dk + '|' + st;
-  if (store.planAuto[key]) return;
+  if (store.planAuto[key]) { applyOnce(dk, st); return; }
   const d = parseKey(dk), wd = d.getDay(), list = dayPlan(dk);
   const items = (SCHED_ALL[wd] || []).concat((SCHED_STREAM[st] || {})[wd] || []);
   items.forEach(([s, e, t, c, subs], i) => {
@@ -105,12 +121,13 @@ function autoFill(dk){
       const w = WEEKS[wn + shift - 1], x = w && w[(wd + 6) % 7];
       const L = x && x.id && byId(x.id);
       if (!L) return;
-      t = 'Урок: ' + shortTitle(L); c = 'burg'; subs = ['Конспект', 'Тест'];
+      t = 'Урок: ' + shortTitle(L).replace(/^(\S+) \1/, '$1'); c = 'burg'; subs = ['Конспект', 'Тест'];
     }
     if (list.some(b => b.t === t)) return;
     list.push({ id: 'a' + dk.replace(/-/g, '') + i + Math.random().toString(36).slice(2, 5), t, s, e, c: c || 'burg', subs: (subs || []).map(x => ({ t: x, d: 0 })), auto: 1 });
   });
   store.planAuto[key] = 1;
+  applyOnce(dk, st);
   Object.keys(store.planAuto).forEach(k => { if (dayDiff(k.split('|')[0], today()) > 14) delete store.planAuto[k]; });
   persist();
 }
