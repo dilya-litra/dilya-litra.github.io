@@ -295,17 +295,16 @@ let HEROES = null, G = null;
 function loadHeroes(){ return HEROES ? Promise.resolve(HEROES) : fetch('data/heroes.json').then(r => r.json()).then(h => (HEROES = h.filter(x => byId(x[0]) && !/лирическ|автор|рассказчик|повествовател|^герои?$/i.test(x[1])))); }
 function renderGames(){
   document.body.classList.remove('duo-test');
-  const fb = store.funBest || {}, on = FUN.unlocked(), en = FUN.energyLeft();
-  const rec = k => k === 'room' ? ((store.room && store.room.items.length) ? '🏡 предметов: ' + store.room.items.length : 'ещё пустая') : k === 'puzzle' ? (fb.puzzle3 || fb.puzzle4 ? 'рекорд ⭐ ' + Math.max(fb.puzzle3 || 0, fb.puzzle4 || 0) : 'ещё не играла') : (fb[k] ? 'рекорд ⭐ ' + fb[k] : 'ещё не играла');
+  const on = FUN.unlocked(), en = FUN.energyLeft();
   app.innerHTML = `
   <div class="wrap page">
     <section class="card pagehead">
       ${MASCOT(on ? 'happy' : 'sleep')}
       <div><p class="label">Минутка отдыха</p><h1 class="h1">Игры</h1>
-      <p class="lead">${on ? 'Здесь никакой учёбы, просто отдыхай 💗 Сегодня осталось партий: <b>' + en + ' из ' + FUN.ENERGY + '</b>' : 'Игры откроются, когда пройдёшь хотя бы один урок сегодня. Сначала дело, потом отдых 💗'}</p>
+      <p class="lead">${on ? 'Здесь никакой учёбы, просто отдыхай 💗 Сегодня осталось партий: <b>' + en + ' из ' + FUN.ENERGY + '</b>. Чай и раскраска без лимита' : 'Чай и раскраска открыты всегда 💗 Остальные игры откроются, когда пройдёшь хотя бы один урок сегодня'}</p>
       ${on ? `<div class="energy">${Array.from({ length: FUN.ENERGY }, (_, i) => `<i class="${i < en ? 'on' : ''}">💗</i>`).join('')}</div>` : '<a class="btn btn-dark" href="#/" style="margin-top:12px">К урокам 🌸</a>'}</div>
     </section>
-    <div class="games">${Object.entries(GAMES).map(([k, g]) => `<a class="card game${on && (g.free || en) ? '' : ' locked'}" href="#/games/${k}"><span class="ge">${g.e}</span><h3>${esc(g.name)}</h3><p>${esc(g.d)}</p><em>${!on ? '🔒 после урока' : !g.free && !en ? '🌙 завтра' : rec(k)}</em></a>`).join('')}</div>
+    <div class="games">${Object.entries(GAMES).map(([k, g]) => { const ok = g.free || (on && en); return `<a class="card game${ok ? '' : ' locked'}${g.free ? ' free' : ''}" href="#/games/${k}"><span class="ge">${g.e}</span><h3>${esc(g.name)}</h3><p>${esc(g.d)}</p><em>${g.free ? '✨ всегда · ' + FUN.rec(k).replace(/^\S+ /, '') : !on ? '🔒 после урока' : !en ? '🌙 завтра' : FUN.rec(k)}</em></a>`; }).join('')}</div>
   </div>`;
 }
 function maskName(name, text){
