@@ -11,7 +11,7 @@
 
 const ADMIN_IDS_DEFAULT = '7280220015';   // твой Телеграм
 const ADMIN_NICKS = ['zhannikkd'];          // твой ник (на случай, если id другой)
-const CURATORS_START = [['@mdrvkx', 'Айгерим']];   // Сабину добавишь в панели: Еще → Добавить куратора
+const CURATORS_START = [['@mdrvkx', 'Айгерим', '3']];   // Сабину добавишь в панели: Еще → Добавить куратора
 const SH = { st: 'Ученицы', cu: 'Кураторы', pt: 'Баллы' };
 const HEAD = {
   st: ['tg_id', 'Имя', 'Ник', 'Поток', 'Куратор', 'Начала', 'Последний заход', 'Серия', 'Опыт', 'Заданий сделано', 'Заданий всего', 'Тестов', 'Средний % тестов', 'Цель', 'ЕНТ', 'Данные'],
@@ -37,7 +37,7 @@ function setup() {
   });
   const cu = SpreadsheetApp.getActive().getSheetByName(SH.cu);
   const have = cu.getDataRange().getValues().map((r) => String(r[0]).toLowerCase());
-  CURATORS_START.forEach(([nick, name]) => { if (have.indexOf(nick.toLowerCase()) < 0) cu.appendRow([nick, '', name, 'curator', '']); });
+  CURATORS_START.forEach(([nick, name, streams]) => { if (have.indexOf(nick.toLowerCase()) < 0) cu.appendRow([nick, '', name, 'curator', streams || '']); });
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('ADMIN_IDS')) p.setProperty('ADMIN_IDS', ADMIN_IDS_DEFAULT);
   if (!p.getProperty('BOT_TOKEN')) Logger.log('⚠️ Добавь BOT_TOKEN: Настройки проекта → Свойства скрипта');
@@ -140,7 +140,7 @@ function sync(u, d) {
   const avg = tk.length ? Math.round(tk.reduce((a, k) => a + (t[k][1] ? t[k][0] / t[k][1] : 0), 0) / tk.length * 100) : '';
   let data = JSON.stringify({ tests: t, wrong: d.wrong || {}, retell: d.retell || {}, week: d.week || [], hard: d.hard || [], plan: d.plan || {} });
   if (data.length > 45000) data = JSON.stringify({ tests: t, retell: d.retell || {}, week: d.week || [], hard: d.hard || [], plan: d.plan || {} });
-  const vals = [id, String(d.name || u.first_name || '').slice(0, 60), nick, d.stream ? String(d.stream) : (row ? row['Поток'] : ''), row ? row['Куратор'] : '',
+  const vals = [id, String(d.name || u.first_name || '').slice(0, 60), nick, d.stream ? String(d.stream) : (row ? row['Поток'] : ''), (row && row['Куратор']) ? row['Куратор'] : curByStream(d.stream || (row ? row['Поток'] : '')),
     row ? fmtDate(row['Начала']) : String(d.created || now().slice(0, 10)), now(), Number(d.streak) || 0, Number(d.xp) || 0,
     Number(d.done) || 0, Number(d.total) || 0, tk.length, avg, String(d.goal || '').slice(0, 10), String(d.ent || ''), data];
   if (row) s.getRange(row._row, 1, 1, vals.length).setValues([vals]);
@@ -149,6 +149,14 @@ function sync(u, d) {
   const mine = rows('pt').filter((p) => String(p.tg_id) === id);
   const wk = weekStart();
   return { ok: true, role: 'student', week: mine.filter((p) => fmtDate(p['Дата']) >= wk).reduce((a, p) => a + Number(p['Баллы'] || 0), 0), total: mine.reduce((a, p) => a + Number(p['Баллы'] || 0), 0) };
+}
+/* ---------- куратор по потоку: новая ученица сама попадает к куратору своего потока ----------
+   В листе «Кураторы» в столбце «Потоки» напиши номер потока (например 3, или 2, 3) */
+function curByStream(stream) {
+  stream = String(stream || '').trim();
+  if (!stream) return '';
+  const c = rows('cu').find((x) => String(x['Роль']) !== 'admin' && String(x['Потоки'] || '').split(/[,\s]+/).indexOf(stream) >= 0);
+  return c ? String(c['Ник']).replace('@', '').toLowerCase() : '';
 }
 /* ---------- баллы за тесты и РТ считаются сами ----------
    Засчитывается первый результат: запись появляется один раз и потом не меняется. */
