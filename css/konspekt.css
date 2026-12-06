@@ -73,6 +73,12 @@
 #konspekt.paper .hc b::after{content:'.'}
 #konspekt.paper .hc p{display:inline;margin:0;font-size:17px;line-height:1.65;font-weight:700;color:#111}
 #konspekt.paper .figs{display:none}
+/* картины из учебников: показываем как фото, приклеенное к листу */
+#konspekt.paper .figs.uch{display:block;margin:14px auto 18px;max-width:520px}
+#konspekt.paper .figs.uch figure{background:#fff;padding:10px 10px 6px;border-radius:4px;box-shadow:0 6px 18px rgba(107,38,51,.16);transform:rotate(-.6deg);position:relative}
+#konspekt.paper .figs.uch figure::before{content:'';position:absolute;top:-10px;left:50%;width:90px;height:22px;margin-left:-45px;background:rgba(240,107,190,.35);transform:rotate(2deg)}
+#konspekt.paper .figs.uch img{height:auto;max-height:380px;object-fit:contain;border-radius:2px}
+#konspekt.paper .figs.uch figcaption{font-family:Arial,sans-serif;font-size:13px;font-style:italic;color:#555;font-weight:600}
 
 /* таблицы */
 #konspekt.paper .tbl{border-color:#C9A4AE;background:rgba(255,255,255,.5)}

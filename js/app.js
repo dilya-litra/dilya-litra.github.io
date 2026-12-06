@@ -573,7 +573,8 @@ function renderLesson(id, tab){
 }
 function figs(list){
   if (!list || !list.length) return '';
-  return `<div class="figs">${list.map(([src, cap]) => `<figure><img src="${esc(src)}" alt="${esc(cap || '')}" loading="lazy" onerror="this.closest('figure').remove()">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`).join('')}</div>`;
+  const uch = list.some(([src]) => String(src).indexOf('img/uchebnik/') === 0);
+  return `<div class="figs${uch ? ' uch' : ''}">${list.map(([src, cap]) => `<figure><img src="${esc(src)}" alt="${esc(cap || '')}" loading="lazy" onerror="this.closest('figure').remove()">${cap ? `<figcaption>${esc(cap)}</figcaption>` : ''}</figure>`).join('')}</div>`;
 }
 const HCOL = ['#6B2633', '#7B5848', '#B5606C', '#9C6B5E', '#8A3A47', '#C98B93', '#5E3A33'];
 function heroesHtml(list){ return `<div class="heroes">${list.map(([n, t, img], i) => `<div class="hc" style="border-top-color:${HCOL[i % 7]}">${img ? `<img src="${esc(img)}" alt="${esc(n)}" loading="lazy" onerror="this.remove()">` : ''}<b>${esc(n)}</b>${t ? `<p>${hl(t)}</p>` : ''}</div>`).join('')}</div>`; }
