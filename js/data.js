@@ -7,7 +7,7 @@ const CONFIG = {
   api: '',
   bot: 'dilya_litra_bot',
   // ссылка на веб-приложение Apps Script для панели кураторов (server/panel.gs). Пусто: прогресс не отправляется
-  panel: '',
+  panel: 'https://script.google.com/macros/s/AKfycbzKxftJ_qIVn_FBiHkBoFeoSQsx7KW0b_hWTR4OjJ7-d6WuvWKXtqOLI-zBMpn20YdJ/exec',
   // адрес сервера чат-бота Дили (Cloudflare Worker). Пусто: Диля пишет «скоро заработаю»
   chat: 'https://dilya-chat.diko80249.workers.dev',
   streams: {
