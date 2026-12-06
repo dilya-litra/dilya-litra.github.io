@@ -324,7 +324,7 @@ function weekDays() {
 const RT_WEEKS = [6, 7, 8, 9, 10, 11, 12, 13];
 function rtCard(w) {
   let d = null; try { d = (JSON.parse(localStorage.getItem('dilyaRT.v1.w' + w)) || {}).done; } catch (e) {}
-  return `<a class="card" href="rt.html?w=${w}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:22px;text-decoration:none;${d ? '' : 'border-color:var(--burg)'}">
+  return `<a class="card" href="rt.html?w=${w}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:14px;text-decoration:none;margin-bottom:6px;${d ? '' : 'border-color:var(--burg)'}">
     <span style="font-size:30px">📓</span><div style="flex:1"><b style="font-family:var(--serif);font-size:22px;color:var(--ink)">Рабочая тетрадь · неделя ${w}</b>
     <p class="small" style="margin:2px 0 0;text-align:left">${d ? 'Сдана: ' + d.pts + ' из 60 баллов 💗' : 'Сдать до пятницы, 12:00 · до 60 баллов'}</p></div><span style="font-size:22px;color:var(--burg)">${d ? '✓' : '→'}</span></a>`;
 }
@@ -340,9 +340,9 @@ V.home = () => {
   <div class="pills"><span style="color:#C2410C">🔥 ${streak()}</span><span style="color:#2A6FA0">❄️ 0</span><span>⚡ ${S.xp}</span></div>
   <div class="banner"><div><p>план потока · ${wn > 0 ? 'неделя ' + wn : 'ждем старта'}</p><h3>${wl.length ? weekSummary(wl) + ' · ' + esc(S.stream) + ' поток' : P.pending ? 'Скоро старт ' + esc(S.stream) + ' потока 💗' : 'Курс пройден! Дальше пробники'}</h3></div><button data-go="plan" aria-label="Весь план">☰</button></div>
   <div class="days">${list.map((d) => { const k = dkey(d); const has = dayTasks(k).length; const allD = has && dayTasks(k).every((t) => S.done[t]); return `<button class="day ${k === sel ? 'sel' : ''} ${!has && d.getDay() !== 6 ? 'off' : ''}" data-day="${k}">${WD[d.getDay()]}<b>${d.getDate()}</b><em>${d.getDay() === 6 ? '🎓' : allD ? '✓' : has ? '•' : ''}</em></button>`; }).join('')}</div>
+  ${RT_WEEKS.includes(wn) ? rtCard(wn) : ''}
   ${wl.length ? `<div class="path">${wl.map((id, i) => { const st = lessonState(id); const c = id === cur; return `<div class="nw" style="transform:translateX(${offs[i % offs.length]}px)">${c ? `<img class="cat" src="${M.happy}" alt=""><span class="bub">${dkey(today()) === sel ? 'СЕГОДНЯ' : 'ДАЛЬШЕ'}</span>` : ''}<button class="node ${c ? 'cur' : st}" data-lesson="${id}">${st === 'done' ? '✓' : '★'}</button><span class="nm">${esc(lessonById(id).title)}</span></div>`; }).join('')}
     <div class="nw" style="margin-top:14px"><button class="node zach" data-go="zach">🎓</button><span class="nm">Суббота: зачет</span></div></div>` : ''}
-  ${RT_WEEKS.includes(wn) ? rtCard(wn) : ''}
   <div class="card" style="padding:12px 14px;margin-top:22px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><b style="font-family:var(--serif);font-size:22px;color:var(--ink)">${dkey(today()) === sel ? 'Сегодня' : WD[parse(sel).getDay()] + ', ' + human(parse(sel))}</b><span style="font-size:12px;font-weight:700;color:var(--label)">${tasks.filter((t) => S.done[t]).length} из ${tasks.length}</span></div>
     ${tasks.length ? tasks.map((t) => { const [id, k] = t.split(':'); const l = lessonById(id); const d = !!S.done[t]; const rt = k === 'retell'; return `<div class="task ${d ? 'done' : ''}"><button class="ck ${d ? 'on' : ''}" data-done="${t}" aria-label="Отметить">${d ? '✓' : ''}</button><div class="tt"><b>${TASKN[k][0]} ${rt ? 'Литра за минуту: ' + esc(l.title) : TASKN[k][1]}</b><span>${rt ? 'Голосовое куратору в течение 48 часов, потом поставь галочку' : esc(l.title)}</span></div><button class="go" data-open="${id}" data-kind="${TASKR[k]}">${rt ? 'Конспект' : 'Открыть'}</button></div>`; }).join('') : `<p class="lead" style="padding:6px 0">${P.pending ? 'Скоро тут появятся задания 💗' : parse(sel).getDay() === 6 ? 'Суббота: зачет по произведениям недели 🎓' : 'В этот день отдыхаем 💗'}</p>`}
