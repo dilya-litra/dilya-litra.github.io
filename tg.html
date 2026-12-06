@@ -228,7 +228,7 @@ function buildPlan() {
     ids.forEach((id, i) => {
       const dk = dkey(addDays(mon, Math.min(i, 4)));
       const arr = (days[dk] = days[dk] || []);
-      arr.push(id + ':video', id + ':notes', id + ':test');
+      arr.push(id + ':notes', id + ':test');
       if (isProse(lessonById(id))) arr.push(id + ':retell');
     });
   }

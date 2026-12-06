@@ -152,7 +152,7 @@ function renderPlan(dk){
   app.querySelector('[data-new]').addEventListener('click', () => editBlock(null));
   app.querySelectorAll('[data-tpl]').forEach(b => b.addEventListener('click', () => {
     const t = b.dataset.tpl;
-    editBlock(null, t === 'lesson' ? { t: 'Урок: ' + nextName, subs: ['Видеоурок', 'Конспект', 'Тест'], c: 'burg', len: 90 }
+    editBlock(null, t === 'lesson' ? { t: 'Урок: ' + nextName, subs: ['Конспект', 'Тест'], c: 'burg', len: 90 }
       : t === 'mock' ? { t: 'Пробник ЕНТ', subs: ['Решить вариант', 'Разобрать ошибки'], c: 'rose', len: 80 }
       : { t: 'Чтение произведения', subs: [], c: 'sage', len: 60 });
   }));

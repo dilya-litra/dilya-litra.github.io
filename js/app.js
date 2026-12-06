@@ -52,8 +52,8 @@ function loadFail(){ app.innerHTML = `<div class="loading">${MASCOT('sad')}<p>Н
 /* ---------- прогресс ---------- */
 function prog(id){ return store.lessons[id] = store.lessons[id] || {}; }
 function qPoints(q){ return q.type === 'match' ? q.pairs.length : (q.type === 'many' ? 2 : 1); }
-function lessonDone(id){ const p = store.lessons[id], M = byId(id); return !!(p && (p.video || !(M && M.video)) && p.notes && p.test != null); }
-function lessonStarted(id){ const p = store.lessons[id] || {}; return !!(p.video || p.notes || p.test != null); }
+function lessonDone(id){ const p = store.lessons[id]; return !!(p && p.notes && p.test != null); }
+function lessonStarted(id){ const p = store.lessons[id] || {}; return !!(p.notes || p.test != null); }
 function xpLessons(){ return Object.keys(store.lessons || {}).reduce((s, id) => { const p = store.lessons[id] || {}; return s + (p.video ? 10 : 0) + (p.notes ? 10 : 0) + (p.test != null ? p.test + 10 : 0); }, 0); }
 function xpTotal(){ return xpLessons() + (store.bonus || 0); }
 function addBonus(n){ store.bonus = (store.bonus || 0) + n; }
@@ -339,7 +339,6 @@ function renderHome(){
           <p class="pl">Неделя ${n} · урок ${x.num}</p>
           <b>${esc(L ? L.title : x.title)}</b><span>${esc(L ? L.author : x.author)}</span>
           ${L ? `<div class="popbtns">
-            <a href="#/lesson/${L.id}/video" class="${p.video ? 'ok' : ''}">▶ Видео ${p.video ? '✓' : L.video ? '+10' : '(скоро)'}</a>
             <a href="#/lesson/${L.id}/notes" class="${p.notes ? 'ok' : ''}">📖 Конспект ${p.notes ? '✓' : '+10'}</a>
             <a href="#/lesson/${L.id}/test" class="main">${p.test != null ? 'Тест ✓ ' + p.test + '/' + L.max : 'Тест ⚡ +XP'}</a>
           </div>` : '<p class="soonp">Скоро откроется</p>'}
@@ -535,13 +534,13 @@ function placeHopper(){
 window.addEventListener('resize', () => { if (!hopBusy && document.getElementById('hopper')) { const path = document.querySelector('.path'), cur = path && path.querySelector('.node.cur'); cur && setHop(document.getElementById('hopper'), nodePos(cur, path)); } });
 
 /* =========================================================
-   УРОК: видео и конспект
+   УРОК: конспект и тест
    ========================================================= */
 function renderLesson(id, tab){
   const M = byId(id); if (!M) { location.hash = '#/'; return; }
   if (!LCACHE[id]) { loader('Открываю урок…'); loadLesson(id).then(() => { if (location.hash.indexOf(id) >= 0) renderLesson(id, tab); }).catch(loadFail); return; }
   const L = LCACHE[id];
-  tab = tab === 'notes' ? 'notes' : 'video';
+  tab = 'notes';
   const p = store.lessons[L.id] || {};
   const x = ALL.find(a => a.id === id);
   const side = (WEEKS[L.week - 1] || []).map(x => {
@@ -550,7 +549,7 @@ function renderLesson(id, tab){
     const ok = lessonDone(R.id);
     return `<a href="#/lesson/${R.id}" class="${R.id === L.id ? 'cur' : ''}"><span class="dot${ok ? ' ok' : ''}">${ok ? '✓' : x.num}</span><span style="font-weight:600;line-height:1.25">${esc(R.title)}</span></a>`;
   }).join('');
-  const tabs = [['video', 'Видеоурок'], ['notes', 'Конспект'], ['test', 'Тест']]
+  const tabs = [['notes', 'Конспект'], ['test', 'Тест']]
     .map(([k, t]) => `<a class="tab btn" role="tab" aria-selected="${k === tab}" href="#/lesson/${L.id}/${k}">${t}</a>`).join('');
   app.innerHTML = `
   <div class="wrap lesson-layout">
@@ -564,23 +563,13 @@ function renderLesson(id, tab){
         <p class="script" style="margin:2px 0 0;font-size:30px">${esc(L.subtitle)}</p>
         <div class="tabs" role="tablist">${tabs}</div>
       </div>
-      ${tab === 'video' ? videoHtml(L, p) : notesHtml(L)}
+      ${notesHtml(L)}
     </main>
   </div>`;
-  if (tab === 'video') document.getElementById('watched').addEventListener('click', () => { prog(L.id).video = true; save(); sfx('right'); location.hash = '#/lesson/' + L.id + '/notes'; });
-  else {
+  {
     document.getElementById('read').addEventListener('click', () => { prog(L.id).notes = true; save(); sfx('right'); location.hash = '#/lesson/' + L.id + '/test'; });
     document.getElementById('print').addEventListener('click', () => { const a = document.createElement('a'); a.href = 'pdf/' + L.id + '.pdf'; a.download = 'dilya.litra ' + L.title.replace(/[«»:"/\\?*|<>]/g, '') + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); });
   }
-}
-function videoHtml(L, p){
-  const id = ytId(L.video);
-  const player = id
-    ? `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0" title="Видеоурок: ${esc(L.title)}" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`
-    : `<div class="video"><div>${MASCOT('wave')}<p style="margin:10px 0 0;font-weight:600">Видеоурок скоро появится</p></div></div>`;
-  return `<div class="card">${player}
-    <div class="rowend"><p style="margin:0;color:var(--muted)">${p.video ? '✓ Ты уже посмотрела этот урок' : id ? 'Посмотрела? Отметь и переходи к конспекту' : 'Пока видео нет, можно сразу читать конспект'}</p>
-    <button class="btn btn-dark" id="watched">${id ? 'Просмотрено → Конспект' : 'К конспекту →'}</button></div></div>`;
 }
 function figs(list){
   if (!list || !list.length) return '';
