@@ -271,48 +271,90 @@ function suika(){
 /* =========================================================
    3. СОРТИРОВКА ЧАЯ (всегда открыта)
    ========================================================= */
-const TEAS = [['#F29BB0', 'розовый'], ['#9CC77F', 'матча'], ['#F0C75E', 'медовый'], ['#A9774F', 'кофе'], ['#8FB0E6', 'анчан'], ['#C39BE0', 'лавандовый'], ['#F5A86E', 'персиковый'], ['#8E4A63', 'ягодный'], ['#6FC7BC', 'мятный']];
+const TEAS = [['#F29BB0', 'Розовый'], ['#9CC77F', 'Матча'], ['#F0C75E', 'Медовый'], ['#A9774F', 'Кофе'], ['#8FB0E6', 'Анчан'], ['#C39BE0', 'Лаванда'], ['#F5A86E', 'Персик'], ['#8E4A63', 'Ягодный'], ['#6FC7BC', 'Мята'], ['#E8E1D4', 'Молочный']];
+const CUPC = ['#F6D6DA', '#DCE9F5', '#E7F0DA', '#F3E4F6', '#FBEBD3', '#E2F3F0'];
 function tea(){
   const CAP = 4;
-  let lvl = store.teaLvl || 1, cups = [], sel = null, hist = [], moves = 0;
+  let lvl = store.teaLvl || 1, cups = [], sel = null, hist = [], moves = 0, busy = false;
   function gen(){
     const k = Math.min(3 + Math.floor((lvl - 1) / 2), TEAS.length);
-    for (let t = 0; t < 50; t++) {
+    for (let t = 0; t < 60; t++) {
       const pool = shuffle([].concat(...Array.from({ length: k }, (_, i) => Array(CAP).fill(i))));
       cups = Array.from({ length: k }, (_, i) => pool.slice(i * CAP, i * CAP + CAP));
       if (!cups.some(cp => cp.every(x => x === cp[0]))) break;
     }
     cups.push([], []);
+    if (lvl >= 9) cups.pop();
     hist = []; sel = null; moves = 0;
   }
-  const solved = () => cups.every(cp => !cp.length || (cp.length === CAP && cp.every(x => x === cp[0])));
-  function render(){
-    shell('🫖 Сортировка чая', `${info([['Уровень', 'tl', lvl], ['Ходы', 'tm', moves]])}
-      <div class="teas" id="teas">${cups.map((cp, i) => `<button class="cup${sel === i ? ' sel' : ''}${cp.length === CAP && cp.every(x => x === cp[0]) ? ' full' : ''}" data-i="${i}"><span class="tea">${cp.map(x => `<i style="background:${TEAS[x][0]}"></i>`).join('')}</span><b class="handle"></b></button>`).join('')}</div>
-      <div class="teabtns"><button class="chip" id="tundo" ${hist.length ? '' : 'disabled'}>↩️ Отменить</button><button class="chip" id="treset">🔄 Заново</button></div>
-      <p class="funhint">Нажми на кружку, потом на другую, чтобы перелить чай. Сверху можно доливать только такой же чай. Собери в каждой кружке один вкус ☕</p>`);
-    $('#teas').addEventListener('click', e => { const b = e.target.closest('.cup'); b && tap(+b.dataset.i); });
-    $('#tundo').onclick = () => { if (!hist.length) return; cups = hist.pop(); moves--; sel = null; render(); };
-    $('#treset').onclick = () => { gen(); render(); };
+  const full = cp => cp.length === CAP && cp.every(x => x === cp[0]);
+  const solved = () => cups.every(cp => !cp.length || full(cp));
+  const stars = () => { const k = cups.filter(c => c.length).length, par = k * 2 + 2; return moves <= par ? 3 : moves <= par + 4 ? 2 : 1; };
+  function cupHtml(cp, i){
+    return `<div class="tcup${sel === i ? ' sel' : ''}${full(cp) ? ' full' : ''}" data-i="${i}" style="--cc:${CUPC[i % CUPC.length]}">
+      ${full(cp) ? '<div class="steam"><i></i><i></i><i></i></div>' : ''}
+      <div class="tglass"><div class="tliq">${cp.map((x, j) => `<i style="--t:${TEAS[x][0]}"${j === cp.length - 1 ? ' class="top"' : ''}></i>`).join('')}</div><span class="tshine"></span></div>
+      <b class="thandle"></b><span class="tsaucer"></span>
+      <small class="tname">${full(cp) ? TEAS[cp[0]][1] : '&nbsp;'}</small>
+    </div>`;
+  }
+  function draw(){
+    const t = $('#teas'); if (!t) return;
+    t.innerHTML = cups.map(cupHtml).join('');
+    setTxt('tm', moves); setTxt('tl', lvl);
+    const u = $('#tundo'); if (u) u.disabled = !hist.length;
+  }
+  function screen(){
+    shell('🫖 Сортировка чая', `${info([['Уровень', 'tl', lvl], ['Ходы', 'tm', moves], ['Вкусов', 'tk', cups.filter(c => c.length).length]])}
+      <div class="ttable"><div class="teas" id="teas"></div></div>
+      <div class="teabtns"><button class="chip" id="tundo">↩️ Отменить</button><button class="chip" id="treset">🔄 Заново</button></div>
+      <p class="funhint">Нажми на чашку, потом на другую, чтобы перелить чай. Сверху можно доливать только такой же вкус. Когда в чашке один вкус, над ней пойдёт пар ☕</p>`);
+    $('#teas').addEventListener('click', e => { const b = e.target.closest('.tcup'); b && tap(+b.dataset.i); });
+    $('#tundo').onclick = () => { if (!hist.length || busy) return; cups = hist.pop(); moves--; sel = null; draw(); };
+    $('#treset').onclick = () => { if (busy) return; gen(); screen(); };
+    draw();
   }
   function tap(i){
-    if (sel === null) { if (!cups[i].length) return; sel = i; sfx('tap'); render(); return; }
-    if (sel === i) { sel = null; render(); return; }
+    if (busy) return;
+    if (sel === null) { if (!cups[i].length || full(cups[i])) { if (cups[i].length) sfx('tap', .8); return; } sel = i; sfx('tap'); draw(); return; }
+    if (sel === i) { sel = null; draw(); return; }
     const a = cups[sel], b = cups[i], top = a[a.length - 1];
-    if (b.length >= CAP || (b.length && b[b.length - 1] !== top)) { sfx('wrong'); const el = document.querySelector(`.cup[data-i="${i}"]`); el && el.classList.add('shake'); setTimeout(() => { sel = null; render(); }, 300); return; }
-    hist.push(cups.map(cp => cp.slice()));
-    while (a.length && a[a.length - 1] === top && b.length < CAP) b.push(a.pop());
-    moves++; sel = null; sfx('tap', 1.3); render();
-    if (solved()) {
-      sfx('done'); best('tea', lvl);
-      lvl++; store.teaLvl = lvl; persist();
-      setTimeout(() => {
-        app.querySelector('.fun').insertAdjacentHTML('beforeend', `${confetti()}<div class="overlay"><div class="endbox">${MASCOT('happy')}<h2>Уровень ${lvl - 1} пройден!</h2><p>Все чашки разлиты идеально ☕💗</p><div class="endbtns"><button class="dbtn" id="tnext">Следующий уровень</button><a class="dbtn ghost" href="#/games">Другие игры</a></div></div></div>`);
-        $('#tnext').onclick = () => { gen(); render(); };
-      }, 450);
+    if (b.length >= CAP || (b.length && b[b.length - 1] !== top)) {
+      sfx('wrong'); const el = document.querySelector(`.tcup[data-i="${i}"]`); el && el.classList.add('shake');
+      setTimeout(() => { sel = null; draw(); }, 320); return;
     }
+    let n = 0; for (let k = a.length - 1; k >= 0 && a[k] === top; k--) n++;
+    n = Math.min(n, CAP - b.length);
+    const src = document.querySelector(`.tcup[data-i="${sel}"]`), dst = document.querySelector(`.tcup[data-i="${i}"]`);
+    const rs = src.getBoundingClientRect(), rd = dst.getBoundingClientRect(), left = rd.left < rs.left;
+    const dx = rd.left - rs.left + (left ? rd.width * .55 : -rd.width * .55), dy = rd.top - rs.top - 70;
+    busy = true; src.classList.add('pour');
+    src.style.transform = `translate(${dx}px,${dy}px) rotate(${left ? -62 : 62}deg)`;
+    const from = sel;
+    setTimeout(() => {
+      const st = document.createElement('span'); st.className = 'tstream'; st.style.background = TEAS[top][0];
+      st.style.left = (rd.left + rd.width / 2 - 3) + 'px'; st.style.top = (rd.top - 34) + 'px'; document.body.appendChild(st);
+      sfx('tap', 1.4);
+      setTimeout(() => {
+        st.remove();
+        hist.push(cups.map(cp => cp.slice()));
+        for (let k = 0; k < n; k++) cups[i].push(cups[from].pop());
+        moves++; sel = null; busy = false; draw();
+        if (full(cups[i])) sfx('right', 1.2);
+        if (solved()) win();
+      }, 420);
+    }, 300);
   }
-  gen(); render();
+  function win(){
+    sfx('done'); const st = stars(); best('tea', lvl);
+    lvl++; store.teaLvl = lvl; persist();
+    setTimeout(() => {
+      app.querySelector('.fun').insertAdjacentHTML('beforeend', `${confetti()}<div class="overlay"><div class="endbox">${MASCOT('happy')}<h2>Уровень ${lvl - 1} пройден!</h2><p class="tstars">${'⭐'.repeat(st)}${'☆'.repeat(3 - st)}</p><p>Ходов: ${moves}. Все чашки разлиты идеально ☕💗</p><div class="endbtns"><button class="dbtn" id="tnext">Следующий уровень</button><a class="dbtn ghost" href="#/games">Другие игры</a></div></div></div>`);
+      $('#tnext').onclick = () => { gen(); screen(); };
+    }, 500);
+  }
+  onStop(() => document.querySelectorAll('.tstream').forEach(x => x.remove()));
+  gen(); screen();
 }
 
 /* =========================================================
@@ -536,142 +578,74 @@ function bubbles(){
 }
 
 /* =========================================================
-   7. РАСКРАСКА ПО НОМЕРАМ (всегда открыта)
+   7. РАСКРАСКА ПО НОМЕРАМ (всегда открыта), картинки в data/paint.json
    ========================================================= */
-const PICS = [
-  { k: 'heart', name: 'Сердечко', pal: { d: '#8A1F35', r: '#E0475F', p: '#F8B4C0' }, px: [
-    '............', '..ddd..ddd..', '.drrrddrrrd.', 'drprrrrrrrrd', 'drprrrrrrrrd', 'drrrrrrrrrrd', '.drrrrrrrrd.', '..drrrrrrd..', '...drrrrd...', '....drrd....', '.....dd.....', '............'] },
-  { k: 'straw', name: 'Клубничка', pal: { g: '#7FB069', d: '#8A1F35', r: '#E5566B', s: '#F7D774' }, px: [
-    '.....gg.....', '...gggggg...', '..dggddggd..', '.drrrrrrrrd.', '.drsrrrrsrd.', '.drrrrsrrrd.', '.drsrrrrrrd.', '..drrrsrrd..', '..drrrrrrd..', '...drsrrd...', '....drrd....', '.....dd.....'] },
-  { k: 'cake', name: 'Капкейк', pal: { c: '#E5566B', p: '#F6B8C8', w: '#FFFFFF', d: '#C98C6A', b: '#B5835A', f: '#E2B98F' }, px: [
-    '.....cc.....', '....pppp....', '...pppppp...', '..pwpppppp..', '..pppppwpp..', '.pppppppppp.', '.dddddddddd.', '..bfbfbfbf..', '..bfbfbfbf..', '..bfbfbfbf..', '...bfbfbf...', '............'] },
-  { k: 'flower', name: 'Цветочек', pal: { p: '#F29BB0', y: '#F0C75E', g: '#7FB069', l: '#A9C98E' }, px: [
-    '............', '...pp..pp...', '..pppppppp..', '..ppyyyypp..', '...pyyyyp...', '..ppyyyypp..', '..pppppppp..', '...pp..pp...', '.....gg.....', '..ll.gg.....', '...llgg.....', '.....gg.....'] },
-  { k: 'cat', name: 'Котик', pal: { d: '#8A5A4A', p: '#F6A5B5', w: '#FFF3EC', k: '#3B2A2A', n: '#E5566B' }, px: [
-    '............', '.dd......dd.', '.dpd....dpd.', '.dwwddddwwd.', 'dwwwwwwwwwwd', 'dwwkwwwwkwwd', 'dwwkwwwwkwwd', 'dpwwwnnwwwpd', 'dwwwwkkwwwwd', '.dwwwwwwwwd.', '..dddddddd..', '............'] },
-  { k: 'bow', name: 'Бантик', pal: { d: '#8A1F35', p: '#F4A6B8', k: '#C2185B' }, px: [
-    '............', 'dd........dd', 'dpdd....ddpd', 'dpppd..dpppd', 'dppppddppppd', 'dpppdkkdpppd', 'dpppdkkdpppd', 'dppppddppppd', 'dpppd..dpppd', 'dpdd....ddpd', 'dd........dd', '............'] }
-];
+let PICS = [];
+const loadPics = () => PICS.length ? Promise.resolve(PICS) : fetch('data/paint.json').then(r => r.json()).then(d => (PICS = d));
 function thumb(p, done, sz){
-  return `<div class="pthumb" style="--n:${p.px[0].length};--s:${sz}px">${p.px.join('').split('').map(ch => `<i style="background:${ch === '.' ? 'transparent' : done ? p.pal[ch] : '#EFE3E0'}"></i>`).join('')}</div>`;
+  const prog = (store.paintProg || {})[p.k] || '';
+  const cells = p.px.join('').split('');
+  return `<div class="pthumb" style="--n:${p.px[0].length};--s:${sz}px">${cells.map((ch, i) => `<i style="background:${ch === '.' ? 'transparent' : (done || prog[i] === '1') ? p.pal[ch] : '#EFE3E0'}"></i>`).join('')}</div>`;
 }
 function paint(){
-  const dn = store.paintDone || {};
-  shell('🎨 Раскраска', `<p class="lead" style="text-align:center;margin:0 0 12px">Выбери картинку 💗 Раскрашено: <b>${PICS.filter(p => dn[p.k]).length} из ${PICS.length}</b></p>
-    <div class="ppick">${PICS.map((p, i) => `<button data-i="${i}">${thumb(p, dn[p.k], 9)}<b>${p.name}</b><small>${dn[p.k] ? '✓ готово' : 'раскрасить'}</small></button>`).join('')}</div>`);
-  document.querySelector('.ppick').addEventListener('click', e => { const b = e.target.closest('button'); b && paintPic(+b.dataset.i); });
+  shell('🎨 Раскраска', '<p class="lead" style="text-align:center">Загружаем картинки…</p>');
+  loadPics().then(() => {
+    const dn = store.paintDone2 || {};
+    shell('🎨 Раскраска', `<p class="lead" style="text-align:center;margin:0 0 12px">Выбери картинку 💗 Раскрашено: <b>${PICS.filter(p => dn[p.k]).length} из ${PICS.length}</b></p>
+      <div class="ppick">${PICS.map((p, i) => { const pr = (store.paintProg || {})[p.k]; const pc = dn[p.k] ? 100 : pr ? Math.round(pr.split('').filter(x => x === '1').length / p.px.join('').replace(/\./g, '').length * 100) : 0; return `<button data-i="${i}">${thumb(p, dn[p.k], 5)}<b>${p.name}</b><small>${dn[p.k] ? '✓ готово' : pc ? pc + '% раскрашено' : 'раскрасить'}</small></button>`; }).join('')}</div>`);
+    document.querySelector('.ppick').addEventListener('click', e => { const b = e.target.closest('button'); b && paintPic(+b.dataset.i); });
+  }).catch(() => shell('🎨 Раскраска', '<p class="lead" style="text-align:center">Не получилось загрузить картинки. Проверь интернет 💗</p>'));
 }
 function paintPic(idx){
   stop();
   const p = PICS[idx], keys = Object.keys(p.pal), n = p.px[0].length, cellsArr = p.px.join('').split('');
-  const filled = cellsArr.map(ch => ch === '.');
-  let cur = keys[0], painting = false;
-  shell('🎨 ' + p.name, `<div class="pgrid" id="pg" style="--n:${n}">${cellsArr.map((ch, i) => ch === '.' ? '<i class="bgc"></i>' : `<i data-i="${i}" data-k="${ch}"><span>${keys.indexOf(ch) + 1}</span></i>`).join('')}</div>
+  store.paintProg = store.paintProg || {};
+  const saved = store.paintProg[p.k] || '';
+  const filled = cellsArr.map((ch, i) => ch === '.' || saved[i] === '1');
+  const total = cellsArr.filter(ch => ch !== '.').length;
+  let cur = keys[0], painting = false, mode = 'brush', zoom = 1;
+  shell('🎨 ' + p.name, `<div class="ptools"><div class="pmodes"><button data-m="brush" class="on">🖌️ Кисть</button><button data-m="fill">🪣 Заливка</button><button data-m="move">✋ Двигать</button></div><button class="pzoom" id="pzm">🔍 Крупнее</button></div>
+    <div class="pscroll" id="psc"><div class="pgrid" id="pg" style="--n:${n}">${cellsArr.map((ch, i) => ch === '.' ? '<i class="bgc"></i>' : `<i data-i="${i}" data-k="${ch}"${filled[i] ? ` class="f" style="background:${p.pal[ch]}"` : ''}><span>${keys.indexOf(ch) + 1}</span></i>`).join('')}</div></div>
+    <div class="pprog"><i id="ppr"></i></div>
     <div class="ppal" id="pp">${keys.map((k, i) => `<button data-k="${k}" style="--c:${p.pal[k]}"><b>${i + 1}</b><small id="pl${k}"></small></button>`).join('')}</div>
-    <p class="funhint">Выбери цвет снизу и закрашивай клеточки с таким же номером. Можно водить пальцем 🖌️</p>`, `<a class="chip" href="#/games/paint">Картинки</a>`);
-  const grid = $('#pg'), els = [...grid.querySelectorAll('i')];
-  function counts(){ keys.forEach(k => { const left = cellsArr.filter((ch, i) => ch === k && !filled[i]).length; const el = document.getElementById('pl' + k); if (el) el.textContent = left ? left : '✓'; const b = document.querySelector(`#pp button[data-k="${k}"]`); b && b.classList.toggle('done', !left); }); }
+    <p class="funhint">Выбери цвет снизу и закрашивай клеточки с таким же номером. <b>Кисть</b>: води пальцем. <b>Заливка</b>: одним касанием закрасит весь кусочек. Нажми «Крупнее», если клеточки мелкие 🔍</p>`, `<a class="chip" href="#/games/paint" onclick="FUN.again('paint');return false">Картинки</a>`);
+  const grid = $('#pg'), sc = $('#psc'), els = [...grid.querySelectorAll('i')];
+  const fit = () => { const w = sc.clientWidth * zoom; grid.style.width = w + 'px'; grid.style.setProperty('--fs', Math.max(7, w / n * .5) + 'px'); };
+  fit(); window.addEventListener('resize', fit); onStop(() => window.removeEventListener('resize', fit));
+  function save(){ store.paintProg[p.k] = filled.map(x => x ? '1' : '0').join(''); persist(); }
+  function counts(){
+    keys.forEach(k => { const left = cellsArr.filter((ch, i) => ch === k && !filled[i]).length; const el = document.getElementById('pl' + k); if (el) el.textContent = left ? left : '✓'; const b = document.querySelector(`#pp button[data-k="${k}"]`); b && b.classList.toggle('done', !left); });
+    const got = cellsArr.filter((ch, i) => ch !== '.' && filled[i]).length; const pr = $('#ppr'); if (pr) pr.style.width = (got / total * 100) + '%';
+  }
   function choose(k){ cur = k; document.querySelectorAll('#pp button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); els.forEach(el => el.classList.toggle('hl', el.dataset.k === k && !el.classList.contains('f'))); }
+  function paintCell(i){ const el = els[i]; filled[i] = true; el.classList.add('f'); el.classList.remove('hl'); el.style.background = p.pal[cellsArr[i]]; }
   function fill(el){
     if (!el || !el.dataset.i || el.classList.contains('f')) return;
     const i = +el.dataset.i;
     if (el.dataset.k !== cur) { el.classList.add('wr'); setTimeout(() => el.classList.remove('wr'), 250); return; }
-    filled[i] = true; el.classList.add('f'); el.classList.remove('hl'); el.style.background = p.pal[cur]; sfx('tap', 1 + Math.random() * .3);
-    counts();
-    if (filled.every(Boolean)) {
-      store.paintDone = Object.assign({}, store.paintDone, { [p.k]: 1 }); persist();
-      grid.classList.add('win'); sfx('done');
-      const nextI = PICS.findIndex((q, j) => j !== idx && !(store.paintDone || {})[q.k]);
-      setTimeout(() => { app.querySelector('.fun').insertAdjacentHTML('beforeend', `${confetti()}<div class="overlay"><div class="endbox">${thumb(p, true, 16)}<h2>${p.name} готов!</h2><p>Красота 💗 Раскрашено картинок: ${Object.keys(store.paintDone).length} из ${PICS.length}</p><div class="endbtns">${nextI >= 0 ? `<button class="dbtn" id="pnext">Следующая картинка</button>` : ''}<a class="dbtn ghost" href="#/games">Другие игры</a></div></div></div>`); const nb2 = $('#pnext'); if (nb2) nb2.onclick = () => paintPic(nextI); }, 500);
-    }
+    if (mode === 'fill') {
+      const st = [i], seen = new Set([i]);
+      while (st.length) { const c = st.pop(); paintCell(c); const r = Math.floor(c / n), q = c % n; [[r - 1, q], [r + 1, q], [r, q - 1], [r, q + 1]].forEach(([a, b]) => { if (a < 0 || b < 0 || a >= n || b >= n) return; const j = a * n + b; if (!seen.has(j) && cellsArr[j] === cur && !filled[j]) { seen.add(j); st.push(j); } }); }
+      sfx('right', 1.2);
+    } else { paintCell(i); sfx('tap', 1 + Math.random() * .3); }
+    counts(); save();
+    if (cellsArr.every((ch, j) => ch === '.' || filled[j])) done();
   }
+  function done(){
+    store.paintDone2 = Object.assign({}, store.paintDone2, { [p.k]: 1 }); persist();
+    grid.classList.add('win'); sfx('done');
+    const nextI = PICS.findIndex((q, j) => j !== idx && !(store.paintDone2 || {})[q.k]);
+    setTimeout(() => { app.querySelector('.fun').insertAdjacentHTML('beforeend', `${confetti()}<div class="overlay"><div class="endbox">${thumb(p, true, 8)}<h2>${p.name}: готово!</h2><p>Красота 💗 Раскрашено картинок: ${Object.keys(store.paintDone2).length} из ${PICS.length}</p><div class="endbtns">${nextI >= 0 ? `<button class="dbtn" id="pnext">Следующая картинка</button>` : ''}<a class="dbtn ghost" href="#/games">Другие игры</a></div></div></div>`); const nb2 = $('#pnext'); if (nb2) nb2.onclick = () => paintPic(nextI); }, 500);
+  }
+  document.querySelector('.pmodes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; document.querySelectorAll('.pmodes button').forEach(x => x.classList.toggle('on', x === b)); sc.classList.toggle('moving', mode === 'move'); });
+  $('#pzm').onclick = () => { zoom = zoom === 1 ? 2 : zoom === 2 ? 3 : 1; $('#pzm').textContent = zoom === 3 ? '🔍 Обычный' : '🔍 Крупнее'; fit(); if (zoom > 1 && mode !== 'move') toast('✋', 'Чтобы двигать картинку', 'Нажми «Двигать», а потом снова «Кисть»'); };
   $('#pp').addEventListener('click', e => { const b = e.target.closest('button'); b && choose(b.dataset.k); });
-  grid.addEventListener('pointerdown', e => { painting = true; fill(e.target.closest('i')); });
+  grid.addEventListener('pointerdown', e => { if (mode === 'move') return; painting = mode === 'brush'; fill(e.target.closest('i')); });
   const mv = e => { if (!painting) return; const el = document.elementFromPoint(e.clientX, e.clientY); if (el && grid.contains(el)) fill(el.closest('i')); };
   const up = () => { painting = false; };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
   onStop(() => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); });
-  choose(keys[0]); counts();
-}
-
-/* =========================================================
-   8. ПРЫГАЛКА С ДИЛЕЙ
-   ========================================================= */
-function jump(){
-  const W = 360, H = 580, GR = .38, JV = -12.6, PW = 50;
-  let pl = { x: W / 2, y: H - 120, vx: 0, vy: JV, face: 1 }, plats = [], stars = [], score = 0, coinsN = 0, hold = 0, ended = false, tx = null;
-  shell('☁️ Прыгалка', `${info([['Высота', 'jsc', '0 м'], ['Звёзды', 'jst', 0], ['Рекорд', 'jbe', ((store.funBest || {}).jump || 0) + ' м']])}
-    <div class="fcvwrap" id="jw"></div>
-    <p class="funhint">Держи палец слева или справа, и Диля полетит туда. Прыгай по облачкам всё выше ☁️ Звёздочки дают бонус</p>`);
-  const { c, ctx, pos } = mkCanvas($('#jw'), W, H, .64);
-  const dil = img('happy');
-  function addPlat(y){
-    const h = score;
-    const type = h > 2500 && Math.random() < .25 ? 'm' : h > 1200 && Math.random() < .15 ? 'b' : 'n';
-    const p = { x: 20 + Math.random() * (W - 110), y, w: 70, type, dir: Math.random() < .5 ? -1 : 1, br: 0 };
-    plats.push(p);
-    if (type !== 'b' && Math.random() < .18) stars.push({ x: p.x + p.w / 2, y: y - 26, t: rint(60) });
-  }
-  plats.push({ x: W / 2 - 35, y: H - 40, w: 70, type: 'n', dir: 1, br: 0 });
-  for (let y = H - 110; y > -60; y -= 62 + Math.random() * 20) addPlat(y);
-  const press = e => { const p = pos(e); tx = p.x; hold = p.x < W / 2 ? -1 : 1; };
-  c.addEventListener('pointerdown', press); c.addEventListener('pointermove', e => { if (hold) press(e); });
-  const rel = () => { hold = 0; tx = null; };
-  c.addEventListener('pointerup', rel); c.addEventListener('pointercancel', rel); c.addEventListener('pointerleave', rel);
-  const key = e => { if (e.key === 'ArrowLeft') hold = -1; if (e.key === 'ArrowRight') hold = 1; };
-  const keyU = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') hold = 0; };
-  document.addEventListener('keydown', key); document.addEventListener('keyup', keyU);
-  onStop(() => { document.removeEventListener('keydown', key); document.removeEventListener('keyup', keyU); });
-  function step(){
-    if (ended) return false;
-    if (hold) { pl.vx = clamp(pl.vx + hold * .7, -6.5, 6.5); pl.face = hold; } else pl.vx *= .88;
-    pl.vy += GR; pl.x += pl.vx; pl.y += pl.vy;
-    if (pl.x < -PW / 2) pl.x = W + PW / 2; if (pl.x > W + PW / 2) pl.x = -PW / 2;
-    plats.forEach(p => { if (p.type === 'm') { p.x += p.dir * 1.6; if (p.x < 6 || p.x + p.w > W - 6) p.dir *= -1; } if (p.br) p.br++; });
-    if (pl.vy > 0) for (const p of plats) {
-      const feet = pl.y + PW / 2;
-      if (!p.br && feet >= p.y && feet <= p.y + 14 + pl.vy && pl.x > p.x - 12 && pl.x < p.x + p.w + 12) {
-        if (p.type === 'b') { p.br = 1; continue; }
-        pl.vy = JV; pl.y = p.y - PW / 2; sfx('tap', 1.1); break;
-      }
-    }
-    stars.forEach(s => { s.t++; if (!s.got && Math.hypot(s.x - pl.x, s.y - pl.y) < 30) { s.got = 1; coinsN++; score += 300; sfx('chest'); setTxt('jst', coinsN); } });
-    const lim = H * .4;
-    if (pl.y < lim) {
-      const d = lim - pl.y; pl.y = lim; score += d;
-      plats.forEach(p => { p.y += d; }); stars.forEach(s => { s.y += d; });
-      plats = plats.filter(p => p.y < H + 20 && p.br < 30); stars = stars.filter(s => s.y < H + 20 && !s.got);
-      let top = Math.min(...plats.map(p => p.y));
-      while (top > -40) { top -= 60 + Math.random() * (22 + Math.min(40, score / 150)); addPlat(top); }
-      setTxt('jsc', Math.floor(score / 10) + ' м');
-    }
-    if (pl.y > H + 60) { ended = true; sfx('wrong'); const m = Math.floor(score / 10); setTimeout(() => finish('jump', 'Прыгалка', m, 'м', `Звёздочек собрано: ${coinsN} ⭐`), 300); return false; }
-  }
-  function cloud(p){
-    const a = p.br ? Math.max(0, 1 - p.br / 25) : 1, y = p.y + (p.br ? p.br * 2 : 0);
-    ctx.globalAlpha = a;
-    ctx.fillStyle = p.type === 'm' ? '#E9DDF7' : p.type === 'b' ? '#F3D9D9' : '#FFFFFF';
-    ctx.shadowColor = 'rgba(138,52,66,.15)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
-    ctx.beginPath(); ctx.ellipse(p.x + p.w / 2, y + 6, p.w / 2, 9, 0, 0, 7); ctx.fill();
-    ctx.beginPath(); ctx.arc(p.x + p.w * .32, y + 1, 11, 0, 7); ctx.arc(p.x + p.w * .62, y - 1, 13, 0, 7); ctx.fill();
-    ctx.shadowColor = 'transparent';
-    if (p.type === 'b') { ctx.strokeStyle = 'rgba(138,52,66,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(p.x + p.w / 2 - 4, y - 8); ctx.lineTo(p.x + p.w / 2 + 2, y + 2); ctx.lineTo(p.x + p.w / 2 - 3, y + 12); ctx.stroke(); }
-    ctx.globalAlpha = 1;
-  }
-  function draw(){
-    ctx.clearRect(0, 0, W, H);
-    const k = Math.min(1, score / 20000);
-    const bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, k > .5 ? '#D7D2F0' : '#F9DCE4'); bg.addColorStop(1, '#FDF3EC');
-    ctx.fillStyle = bg; rrect(ctx, 0, 0, W, H, 22); ctx.fill();
-    plats.forEach(cloud);
-    stars.forEach(s => { if (!s.got) emo(ctx, '⭐', s.x, s.y + Math.sin(s.t / 8) * 3, 22); });
-    ctx.save(); ctx.translate(pl.x, pl.y); ctx.scale(pl.face < 0 ? -1 : 1, 1);
-    const sq = pl.vy < -9 ? 1.08 : 1;
-    if (dil.complete) ctx.drawImage(dil, -PW / 2, -PW / 2 * sq, PW, PW * sq); else emo(ctx, '🎀', 0, 0, 36);
-    ctx.restore();
-  }
-  runLoop(step, draw);
+  choose(keys.find(k => cellsArr.some((ch, i) => ch === k && !filled[i])) || keys[0]); counts();
 }
 
 /* ---------- запуск с проверкой доступа ---------- */
@@ -681,7 +655,6 @@ const LIST = {
   tea: { name: 'Сортировка чая', e: '🫖', d: 'Разлей чай по кружкам, чтобы в каждой был один вкус', fn: tea, free: true },
   bubbles: { name: 'Пузыри', e: '🫧', d: 'Стреляй пузырями и лопай по три одного цвета', fn: bubbles },
   cafe: { name: 'Кафе Дили', e: '🧁', d: 'Собирай заказы гостям, пока они не заскучали', fn: cafe },
-  jump: { name: 'Прыгалка', e: '☁️', d: 'Диля прыгает по облачкам всё выше и выше', fn: jump },
   snake: { name: 'Змейка', e: '🎀', d: 'Змейка-бантик собирает клубнички и растёт', fn: snake },
   paint: { name: 'Раскраска', e: '🎨', d: 'Раскрашивай милые картинки по номерам', fn: paint, free: true }
 };
@@ -698,8 +671,7 @@ function gate(k){
 function rec(k){
   const fb = store.funBest || {};
   if (k === 'tea') return '🫖 уровень ' + (store.teaLvl || 1);
-  if (k === 'paint') return '🎨 ' + PICS.filter(p => (store.paintDone || {})[p.k]).length + ' из ' + PICS.length;
-  if (k === 'jump') return fb.jump ? 'рекорд ⭐ ' + fb.jump + ' м' : 'ещё не играла';
+  if (k === 'paint') return '🎨 готово: ' + Object.keys(store.paintDone2 || {}).length + ' из 9';
   return fb[k] ? 'рекорд ⭐ ' + fb[k] : 'ещё не играла';
 }
 
