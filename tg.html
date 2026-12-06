@@ -379,6 +379,7 @@ V.me = () => {
     </div>
     <div style="align-self:stretch"><div class="bar"><i style="width:${totalN ? Math.round((doneN / totalN) * 100) : 0}%"></i></div><p class="small" style="margin:6px 0 0">пройдено ${totalN ? Math.round((doneN / totalN) * 100) : 0}% плана</p></div>
   </div>
+  ${S.siteCode && !isStaff() ? `<div class="card" style="display:flex;flex-direction:column;gap:6px"><p class="lbl">код для сайта</p><b style="font-family:var(--serif);font-size:38px;letter-spacing:.12em;color:var(--burg)">${esc(S.siteCode)}</b><p class="small" style="margin:0;text-align:left">Решаешь тесты на сайте в браузере? Введи там этот код во вкладке «Я», и баллы за тесты и РТ будут засчитываться так же, как в боте.</p></div>` : ''}
   ${isStaff() ? `<button class="dbtn" data-pgo="open">🗂️ Панель кураторов</button>` : ''}
   <button class="dbtn light" data-go="s1">Изменить анкету</button>
   <a class="dbtn light" href="index.html?nointro=1" style="text-transform:none;letter-spacing:0">🌸 Открыть весь сайт курса</a>
@@ -428,8 +429,8 @@ function syncNow() {
   if (!canSync() || isStaff() || !S.plan) return;
   clearTimeout(syncT);
   apiCall('sync', { data: syncData() }).then((r) => {
-    if (r && r.ok && (r.week !== (S.pts || {}).week || r.total !== (S.pts || {}).total)) {
-      S.pts = { week: r.week, total: r.total };
+    if (r && r.ok && (r.week !== (S.pts || {}).week || r.total !== (S.pts || {}).total || (r.code && r.code !== S.siteCode))) {
+      S.pts = { week: r.week, total: r.total }; if (r.code) S.siteCode = r.code;
       try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
       if (UI.scr === 'me') render();
     }

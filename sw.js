@@ -1,6 +1,6 @@
 /* dilya.litra: офлайн-режим. При обновлении сайта поменяй номер версии */
-const V = 'dilya-v25';
-const SHELL = ['./', 'index.html', 'css/base.css?v=17', 'css/app.css?v=16', 'js/data.js?v=15', 'js/app.js?v=21', 'js/extra.js?v=16', 'js/plan.js?v=15', 'js/chat.js?v=15', 'js/fun.js?v=1', 'css/plan.css?v=15', 'css/dark.css?v=15', 'css/konspekt.css?v=5', 'img/paper.jpg',
+const V = 'dilya-v26';
+const SHELL = ['./', 'index.html', 'css/base.css?v=17', 'css/app.css?v=16', 'js/data.js?v=15', 'js/app.js?v=22', 'js/extra.js?v=17', 'js/plan.js?v=15', 'js/chat.js?v=15', 'js/fun.js?v=1', 'css/plan.css?v=15', 'css/dark.css?v=15', 'css/konspekt.css?v=5', 'img/paper.jpg',
   'logo.jpg', 'dilya.jpg', 'manifest.webmanifest', 'icons/icon-192.png',
   'intro.html', 'mascot/idle.svg', 'mascot/read.svg', 'mascot/sleepbook.svg', 'mascot/love.svg', 'mascot/wow.svg', 'mascot/think.svg', 'mascot/star.svg',
   'img/frames/straw.svg', 'img/frames/honey.svg', 'img/frames/mint.svg', 'img/frames/garden.svg', 'img/frames/pixel.svg', 'img/frames/books.svg', 'img/frames/sweet.svg', 'img/frames/royal.svg',
