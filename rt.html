@@ -103,6 +103,9 @@ button{font-family:inherit;cursor:pointer}
    Проверка автоматическая, баллы пропорционально верным ответам (из max). */
 const tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData !== undefined ? Telegram.WebApp : null;
 if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#FBF8F4'); } catch (e) {} }
+/* назад к плану в боте */
+const backToPlan = () => { location.href = 'tg.html'; };
+if (tg && tg.initData && tg.BackButton) { try { tg.BackButton.show(); tg.BackButton.onClick(backToPlan); } catch (e) {} }
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 const haptic = (ok) => { try { tg && tg.HapticFeedback && (ok ? tg.HapticFeedback.notificationOccurred('success') : tg.HapticFeedback.selectionChanged()); } catch (e) {} };
@@ -221,7 +224,7 @@ function render() {
   const name = (() => { try { return (JSON.parse(localStorage.getItem('dilyaTG.v1')) || {}).name || ''; } catch (e) { return ''; } })();
   const cnt = T.filter((_, i) => answered(i)).length;
   let n = 0, html = '';
-  html += `<div class="top"><img src="logo.jpg" alt=""><b>dilya.litra</b><span>${done ? '✓ сдано' : cnt + ' / ' + T.length}</span></div><div class="scr">`;
+  html += `<div class="top">${tg && tg.initData ? '<button data-back="1" style="border:0;background:var(--rose);color:var(--burg);font-weight:800;border-radius:99px;padding:7px 11px;font-size:13px">← план</button>' : ''}<img src="logo.jpg" alt=""><b>dilya.litra</b><span>${done ? '✓ сдано' : cnt + ' / ' + T.length}</span></div><div class="scr">`;
   if (done) {
     const r = done;
     html += `<div class="card res"><img src="mascot/${r.pts >= D.max * 0.8 ? 'star' : r.pts >= D.max * 0.5 ? 'happy' : 'think'}.svg" alt="">
@@ -252,6 +255,7 @@ function sendRT() {
 function toast(m) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
 
 document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-back]')) { backToPlan(); return; }
   const b = e.target.closest('button'); if (!b || done && !b.dataset.top) { if (b && b.dataset.top) window.scrollTo(0, 0); return; }
   const d = b.dataset, i = d.i != null ? +d.i : null, t = i != null ? T[i] : null;
   if (d.top) { window.scrollTo(0, 0); return; }
