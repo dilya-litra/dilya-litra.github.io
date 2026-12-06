@@ -7,6 +7,8 @@ const KEY = 'dilyaLitra.v1';
 let store = {};
 try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { store = {}; }
 store.lessons = store.lessons || {};
+/* поток из бота: сайт сразу открывается на неделе своего потока */
+try { const qs = new URLSearchParams(location.search).get('st'); if (qs && /^\d{1,2}$/.test(qs)) { store.stream = qs; localStorage.setItem(KEY, JSON.stringify(store)); } } catch (e) {}
 
 /* ---------- мелочи ---------- */
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -310,7 +312,7 @@ function topbar(){
   </div>`;
 }
 function weekReady(n){ return WEEKS[n - 1].filter(x => x.id && byId(x.id)); }
-function chestState(n){ const r = weekReady(n); if ((store.chests || {})[n]) return 'open'; return r.length && r.every(x => lessonDone(x.id)) ? 'ready' : 'locked'; }
+function chestState(n){ const r = weekReady(n); if ((store.chests || {})[n]) return 'open'; if (r.length && n < curWeek()) return 'ready'; return r.length && r.every(x => lessonDone(x.id)) ? 'ready' : 'locked'; }
 function chestSvg(open){
   return `<svg viewBox="0 0 80 70" class="chsvg" aria-hidden="true">
     <rect x="8" y="30" width="64" height="34" rx="6" fill="#B0704A"/><rect x="8" y="30" width="64" height="34" rx="6" fill="url(#chg)" opacity=".35"/>
@@ -322,7 +324,7 @@ function chestSvg(open){
 const OFFS = [0, 44, 74, 44, 0, -44, -74, -44];
 function renderHome(){
   document.body.classList.remove('duo-test');
-  const cw = curWeek(), cur = READY_ORDER.find(x => !lessonDone(x.id)) || READY_ORDER[0];
+  const cw = curWeek(), cur = READY_ORDER.find(x => x.week >= cw && !lessonDone(x.id)) || READY_ORDER.find(x => !lessonDone(x.id)) || READY_ORDER[0];
   let k = 0;
   const units = WEEKS.map((w, wi) => {
     const n = wi + 1, e = eraOfWeek(n);

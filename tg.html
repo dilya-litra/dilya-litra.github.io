@@ -263,7 +263,7 @@ function toast(msg) { const t = document.createElement('div'); t.className = 'to
 function openLesson(id, kind) {
   const l = lessonById(id);
   const f = document.createElement('div'); f.className = 'frame';
-  f.innerHTML = `<div class="fb2"><button>← к плану</button><span>${esc(l.title)}</span></div><iframe src="index.html?nointro=1#/lesson/${id}/${kind}"></iframe>`;
+  f.innerHTML = `<div class="fb2"><button>← к плану</button><span>${esc(l.title)}</span></div><iframe src="index.html?nointro=1&st=${encodeURIComponent(S.stream || '')}#/lesson/${id}/${kind}"></iframe>`;
   f.querySelector('button').onclick = () => { f.remove(); syncSoon(500); };
   document.body.appendChild(f);
 }
@@ -390,7 +390,7 @@ V.me = () => {
   </div>
   ${isStaff() ? `<button class="dbtn" data-pgo="open">🗂️ Панель кураторов</button>` : ''}
   <button class="dbtn light" data-go="s1">Изменить анкету</button>
-  <a class="dbtn light" href="index.html?nointro=1" style="text-transform:none;letter-spacing:0">🌸 Открыть весь сайт курса</a>
+  <a class="dbtn light" href="index.html?nointro=1&st=${encodeURIComponent(S.stream || '')}" style="text-transform:none;letter-spacing:0">🌸 Открыть весь сайт курса</a>
   <button class="chip" data-reset="1" style="color:var(--bad)">Сбросить всё</button>
 </div>${bnav('me')}`;
 };
