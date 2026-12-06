@@ -71,7 +71,7 @@ function rrect(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.a
 function shade(hex, k){ const n = parseInt(hex.slice(1), 16); const f = v => clamp(Math.round(v * k), 0, 255); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
 const IMG = {};
 function img(name){ if (!IMG[name]) { IMG[name] = new Image(); IMG[name].src = 'mascot/' + name + '.svg'; } return IMG[name]; }
-function emo(ctx, e, x, y, size){ ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y + size * .06); }
+function emo(ctx, e, x, y, size){ ctx.fillStyle = '#000'; ctx.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y + size * .06); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 function info(items){ return `<div class="finfo">${items.map(([l, id, v]) => `<span>${l} <b id="${id}">${v}</b></span>`).join('')}</div>`; }
 function setTxt(id, v){ const e = document.getElementById(id); if (e) e.textContent = v; }
@@ -247,12 +247,9 @@ function suika(){
   }
   function ball(lv, x, y, r){
     const s = SK[lv];
-    const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .2, x, y, r);
-    g.addColorStop(0, '#fff'); g.addColorStop(.35, s[1]); g.addColorStop(1, shade(s[1], .86));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = shade(s[1], .7); ctx.stroke();
-    if (s[0] === 'D') { if (dil.complete) { ctx.save(); ctx.beginPath(); ctx.arc(x, y, r - 3, 0, 7); ctx.clip(); ctx.drawImage(dil, x - r * .95, y - r * .95, r * 1.9, r * 1.9); ctx.restore(); } }
-    else emo(ctx, s[0], x, y, r * 1.15);
+    ctx.fillStyle = s[1]; ctx.globalAlpha *= .35; ctx.beginPath(); ctx.arc(x, y, r * .92, 0, 7); ctx.fill(); ctx.globalAlpha /= .35;
+    if (s[0] === 'D') { if (dil.complete) ctx.drawImage(dil, x - r * 1.08, y - r * 1.08, r * 2.16, r * 2.16); }
+    else emo(ctx, s[0], x, y, r * 1.95);
   }
   function draw(){
     ctx.clearRect(0, 0, W, H);

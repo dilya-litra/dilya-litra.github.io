@@ -74,15 +74,57 @@ setInterval(checkStarts, 30000);
 
 /* ---------- экран планера ---------- */
 let PDAY = '';
+/* ---------- дела по расписанию потока: сами появляются в планере ---------- */
+const SCHED_ALL = {
+  1: [['16:00', '17:30', 'lesson'], ['21:00', '21:15', 'Пересказ «Литра за минуту»', 'rose']],
+  2: [['16:00', '17:30', 'lesson'], ['18:00', '19:00', 'Разбор по русскому', 'sky'], ['21:00', '21:15', 'Пересказ «Литра за минуту»', 'rose']],
+  3: [['16:00', '17:30', 'lesson'], ['17:00', '17:45', 'Закрепление изученного', 'sage'], ['19:00', '19:20', 'Викторина в «Сливочном клубе»', 'lav'], ['21:00', '21:15', 'Пересказ «Литра за минуту»', 'rose']],
+  4: [['16:00', '17:30', 'lesson'], ['20:30', '21:30', 'Разбор по русскому', 'sky'], ['21:45', '22:00', 'Пересказ «Литра за минуту»', 'rose']],
+  5: [['09:00', '12:00', 'Сдать рабочую тетрадь (до 12:00)', 'peach', ['Решить РТ недели', 'Отправить']], ['14:00', '15:30', 'lesson'], ['21:00', '21:15', 'Пятничный повтор «Литра за минуту»', 'rose']],
+  6: [['13:00', '14:00', 'Зачёт (время по своей записи)', 'burg']],
+  0: []
+};
+const SCHED_STREAM = {
+  '2': { 2: [['20:00', '21:00', 'Урок по темам недели (эфир)', 'burg']], 3: [['18:00', '19:00', 'Практика по литературе', 'burg']], 5: [['19:00', '20:00', 'Общая практика', 'burg']] },
+  '3': { 1: [['18:00', '19:00', 'Урок по темам недели (эфир)', 'burg']], 4: [['18:00', '19:00', 'Практика по литературе', 'burg']], 5: [['19:00', '20:00', 'Общая практика', 'burg']] },
+  '4': {}
+};
+function autoFill(dk){
+  const st = typeof stream === 'function' ? stream() : '';
+  if (!st || dayDiff(today(), dk) < 0) return;
+  store.planAuto = store.planAuto || {};
+  const key = dk + '|' + st;
+  if (store.planAuto[key]) return;
+  const d = parseKey(dk), wd = d.getDay(), list = dayPlan(dk);
+  const items = (SCHED_ALL[wd] || []).concat((SCHED_STREAM[st] || {})[wd] || []);
+  items.forEach(([s, e, t, c, subs], i) => {
+    if (t === 'lesson') {
+      if (typeof weekFor !== 'function' || typeof WEEKS === 'undefined') return;
+      const mon = new Date(d); mon.setDate(d.getDate() - ((wd + 6) % 7));
+      const wn = weekFor(st), shift = Math.round((parseKey(dkey(mon)) - parseKey(dkey((() => { const x = new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; })()))) / 6048e5);
+      const w = WEEKS[wn + shift - 1], x = w && w[(wd + 6) % 7];
+      const L = x && x.id && byId(x.id);
+      if (!L) return;
+      t = 'Урок: ' + shortTitle(L); c = 'burg'; subs = ['Конспект', 'Тест'];
+    }
+    if (list.some(b => b.t === t)) return;
+    list.push({ id: 'a' + dk.replace(/-/g, '') + i + Math.random().toString(36).slice(2, 5), t, s, e, c: c || 'burg', subs: (subs || []).map(x => ({ t: x, d: 0 })), auto: 1 });
+  });
+  store.planAuto[key] = 1;
+  Object.keys(store.planAuto).forEach(k => { if (dayDiff(k.split('|')[0], today()) > 14) delete store.planAuto[k]; });
+  persist();
+}
 function renderPlan(dk){
   if (dk && !/^\d{4}-\d{1,2}-\d{1,2}$/.test(dk)) dk = '';
   PDAY = dk || today();
+  autoFill(PDAY);
   const sel = parseKey(PDAY), mon = new Date(sel); mon.setDate(sel.getDate() - ((sel.getDay() + 6) % 7));
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return dkey(d); });
   const list = sortedPlan(PDAY), isToday = PDAY === today();
   const now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
   const doneN = list.filter(blockDone).length;
-  const next = (typeof READY_ORDER !== 'undefined' ? READY_ORDER : []).find(x => !lessonDone(x.id));
+  const RO = typeof READY_ORDER !== 'undefined' ? READY_ORDER : [], cwk = typeof curWeek === 'function' ? curWeek() : 1;
+  const next = RO.find(x => x.week >= cwk && !lessonDone(x.id)) || RO.find(x => !lessonDone(x.id));
   const nextName = next ? shortTitle(byId(next.id)) : '';
 
   let rows = '', prevEnd = null;

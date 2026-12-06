@@ -535,29 +535,9 @@ function renderMe(){
       <label class="sw"><span>🔊 Звуки</span><input type="checkbox" id="s_sound" ${opt('sound') ? 'checked' : ''}><i></i></label>
       <label class="sw"><span>📳 Вибрация</span><input type="checkbox" id="s_vib" ${opt('vib') ? 'checked' : ''}><i></i></label>
       <div class="sw"><span>🌙 Тема</span><div class="stream" role="group">${[['auto', 'Как в телефоне'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(([k, t]) => `<button type="button" data-th="${k}" aria-pressed="${opt('theme') === k}">${t}</button>`).join('')}</div></div>
-      ${store.code ? '' : `<div class="sw"><span>👭 Мой поток</span><div class="stream" role="group">${['2', '3'].map(s => `<button type="button" aria-pressed="${stream() === s}" onclick="setStream('${s}')">${s} поток</button>`).join('')}</div></div>`}
+      ${store.code ? '' : `<div class="sw"><span>👭 Мой поток</span><div class="stream" role="group">${['2', '3', '4'].map(s => `<button type="button" aria-pressed="${stream() === s}" onclick="setStream('${s}')">${s} поток</button>`).join('')}</div></div>`}
     </div>
 
-    <div class="sec-title"><h2>Приложение</h2></div>
-    <div class="appcards">
-      <div class="card">
-        <h3>📲 Установить на телефон</h3>
-        ${isStandalone() ? '<p class="muted">Уже установлено, ты в приложении ✨</p>'
-          : ios ? '<p class="muted">В Safari нажми «Поделиться» <b>⎋</b> внизу экрана, потом «На экран Домой». Появится иконка с Дилей.</p>'
-          : `<p class="muted">Иконка с Дилей на главном экране, открывается как приложение.</p><button class="dbtn" id="inst">Установить</button>`}
-      </div>
-      <div class="card">
-        <h3>🎬 Заставка</h3>
-        <p class="muted">Полёт над кубическим миром показывается раз в день при входе.</p>
-        <a class="dbtn ghost" href="intro.html">Посмотреть ещё раз</a>
-      </div>
-      <div class="card">
-        <h3>✈️ Офлайн</h3>
-        <p class="muted">Скачай все конспекты и тесты, чтобы заниматься без интернета.</p>
-        <button class="dbtn ghost" id="offl">Скачать все уроки</button>
-      </div>
-      ${CONFIG.api && store.code ? `<div class="card"><h3>🔔 Напоминания в Телеграме</h3><p class="muted">Диля напишет, если серия под угрозой. Нажми и отправь боту «Start».</p><a class="dbtn" href="https://t.me/${CONFIG.bot}?start=${encodeURIComponent(store.code)}" target="_blank" rel="noopener">Подключить</a></div>` : ''}
-    </div>
     ${store.code ? '<p style="text-align:center;margin:30px 0 0"><button class="btn btn-light" onclick="logout()">Выйти из кабинета</button></p>' : ''}
   </div>`;
   app.querySelectorAll('[data-avt]').forEach(b => b.addEventListener('click', () => { renderMe.tab = b.dataset.avt; renderMe(); setTimeout(() => { const c = document.querySelector('.avpick'); c && c.scrollIntoView({ block: 'center' }); }, 30); }));
@@ -573,7 +553,7 @@ function renderMe(){
   app.querySelectorAll('[data-th]').forEach(b => b.addEventListener('click', () => { setOpt('theme', b.dataset.th); applyTheme(); renderMe(); }));
   const inst = document.getElementById('inst');
   inst && inst.addEventListener('click', () => { if (installEv) { installEv.prompt(); installEv = null; } else toast('📲', 'Через меню браузера', 'Открой меню браузера ⋮ и выбери «Установить приложение» или «Добавить на главный экран»'); });
-  document.getElementById('offl').addEventListener('click', e => {
+  const offl = document.getElementById('offl'); offl && offl.addEventListener('click', e => {
     const b = e.target; b.disabled = true;
     loadMany(READY_ORDER.map(x => x.id), (n, t) => { b.textContent = 'Скачиваю ' + n + ' / ' + t; }).then(() => fetch('data/heroes.json')).then(() => { b.textContent = '✓ Все уроки на устройстве'; toast('✈️', 'Готово!', 'Теперь уроки откроются даже без интернета'); });
   });

@@ -379,7 +379,7 @@ function renderHome(){
       <a class="card sidelink" href="#/mock"><span class="si">📝</span><div><p class="label">Пробный ЕНТ</p><b>${fc ? 'Прогноз: ' + fc + ' из 50' : '40 заданий, как на экзамене'}</b><span>${fc ? 'По последним пробникам' : 'С таймером и баллом в конце'}</span></div></a>
       <a class="card sidelink" href="#/games"><span class="si">🎮</span><div><p class="label">Игры для отдыха</p><b>${store.days && store.days[today()] ? 'Открыты, отдохни 💗' : 'Чай и раскраска открыты всегда 💗'}</b><span>Блок Бласт, Арбузная игра, Пузыри, Кафе Дили и ещё 4</span></div></a>
       <div class="card" id="league"><a class="morelink" href="#/rating">Весь рейтинг →</a><p class="label">Лига недели${store.stream ? ' · ' + esc(store.stream) + ' поток' : ''}</p><h4>⚡ ${weekXp()} XP за неделю</h4><div id="leaguel" class="boardl">${CONFIG.api && store.code ? '<p class="muted">Загружаем…</p>' : '<p class="muted">Рейтинг появится, когда включим личные кабинеты. Топ-3 недели получают корону 👑</p>'}</div></div>
-      ${store.code ? '' : `<div class="card"><p class="label">Мой поток</p><div class="stream" role="group">${['2', '3'].map(s => `<button type="button" aria-pressed="${stream() === s}" onclick="setStream('${s}')">${s} поток</button>`).join('')}</div></div>`}
+      ${store.code ? '' : `<div class="card"><p class="label">Мой поток</p><div class="stream" role="group">${['2', '3', '4'].map(s => `<button type="button" aria-pressed="${stream() === s}" onclick="setStream('${s}')">${s} поток</button>`).join('')}</div></div>`}
       <a class="card sidelink" href="#/map"><span class="si">🗺️</span><div><p class="label">Карта ЕНТ</p><b>Пройдено ${specPct()}% списка</b><span>Что уже знаешь, а что впереди</span></div></a>
     </aside>
   </div>`;
