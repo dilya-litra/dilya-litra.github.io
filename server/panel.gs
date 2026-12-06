@@ -135,7 +135,7 @@ function sync(u, d) {
   const avg = tk.length ? Math.round(tk.reduce((a, k) => a + (t[k][1] ? t[k][0] / t[k][1] : 0), 0) / tk.length * 100) : '';
   let data = JSON.stringify({ tests: t, wrong: d.wrong || {}, retell: d.retell || {}, week: d.week || [], hard: d.hard || [], plan: d.plan || {} });
   if (data.length > 45000) data = JSON.stringify({ tests: t, retell: d.retell || {}, week: d.week || [], hard: d.hard || [], plan: d.plan || {} });
-  const vals = [id, String(d.name || u.first_name || '').slice(0, 60), nick, row ? row['Поток'] : '', row ? row['Куратор'] : '',
+  const vals = [id, String(d.name || u.first_name || '').slice(0, 60), nick, d.stream ? String(d.stream) : (row ? row['Поток'] : ''), row ? row['Куратор'] : '',
     row ? fmtDate(row['Начала']) : String(d.created || now().slice(0, 10)), now(), Number(d.streak) || 0, Number(d.xp) || 0,
     Number(d.done) || 0, Number(d.total) || 0, tk.length, avg, String(d.goal || '').slice(0, 10), String(d.ent || ''), data];
   if (row) s.getRange(row._row, 1, 1, vals.length).setValues([vals]);

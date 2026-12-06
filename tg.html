@@ -138,7 +138,7 @@ input.inp:focus{outline:none;border-color:#E8A6B0}
 <script src="js/data.js"></script>
 <script src="js/panel.js"></script>
 <script>
-/* ============ dilya.litra Mini App: анкета и личный план ============ */
+/* ============ dilya.litra Mini App: короткая анкета и общий план потока ============ */
 const tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData !== undefined ? Telegram.WebApp : null;
 if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#FBF8F4'); tg.setBackgroundColor && tg.setBackgroundColor('#FBF4EE'); } catch (e) {} }
 const TGUSER = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
@@ -163,40 +163,31 @@ function groupOf(l) {
 const GROUPS = ['Теория', 'Фольклор и мифы', 'XVIII и XIX век', 'XX век', 'О войне', 'Казахстан', 'Зарубежная'];
 const isLyric = (l) => /Лирика|Стихи|Сонеты|Цикл/.test(l.title);
 
-/* ---------- мини-тест ---------- */
-const DIAG = [
-  { id:'tropy', w:'Теория', q:'Как называется перенос свойств одного предмета на другой по их сходству?', o:['Метафора','Гипербола','Антитеза','Аллитерация'], a:0 },
-  { id:'nedorosl', w:'«Недоросль»', q:'Кому из героев комедии принадлежат слова «Не хочу учиться, хочу жениться»?', o:['Скотинину','Митрофану','Правдину','Стародуму'], a:1 },
-  { id:'gore', w:'«Горе от ума»', q:'Кто возвращается в Москву после трехлетнего отсутствия в начале комедии?', o:['Молчалин','Скалозуб','Чацкий','Репетилов'], a:2 },
-  { id:'dochka', w:'«Капитанская дочка»', q:'Как зовут капитанскую дочку?', o:['Маша Миронова','Лиза Муромская','Татьяна Ларина','Дуня Вырина'], a:0 },
-  { id:'mcyri', w:'«Мцыри»', q:'Где прошли детство и юность героя поэмы?', o:['В казачьей станице','В монастыре','В горном ауле','В плену у черкесов'], a:1 },
-  { id:'revizor', w:'«Ревизор»', q:'За кого чиновники уездного города принимают Хлестакова?', o:['За жениха','За генерала','За ревизора','За помещика'], a:2 },
-  { id:'shinel', w:'«Шинель»', q:'Как зовут главного героя повести?', o:['Акакий Акакиевич','Самсон Вырин','Иван Никифорович','Максим Максимыч'], a:0 },
-  { id:'mumu', w:'«Муму»', q:'Кто хозяин собачки Муму?', o:['Капитон','Герасим','Гаврила','Степан'], a:1 },
-  { id:'pin', w:'«Преступление и наказание»', q:'Как зовут главного героя романа?', o:['Родион Раскольников','Андрей Болконский','Илья Обломов','Евгений Базаров'], a:0 },
-  { id:'alyeparusa', w:'«Алые паруса»', q:'Кто ждал корабль с алыми парусами?', o:['Ассоль','Олеся','Снегурочка','Лариса'], a:0 },
-];
-const HARD = ['👤 Биографии авторов','🎭 Герои и характеры','📐 Теория литературы','✍️ Стихи и анализ','🔗 Задания на соответствие','📄 Текст с вопросами','📅 Даты и факты','📚 Длинные романы'];
-const WAYS = ['🎬 Видеоуроки','📒 Конспекты','✅ Тесты','🎮 Игры'];
-const TIMES = [30, 60, 90, 120];
-const TIMEL = ['30 мин','1 час','1,5 часа','2+ часа'];
-const PATTERN = { 3:[1,3,5], 4:[1,2,4,5], 5:[1,2,3,4,5], 6:[1,2,3,4,5,6], 7:[0,1,2,3,4,5,6] };
+/* ---------- расписание курса: какие уроки в какой неделе ---------- */
+const NWEEKS = SCHEDULE.length;
+const LWEEK = {}; SCHEDULE.forEach((w, wi) => w.forEach(([n]) => { const id = READY[(wi + 1) + '/' + n]; if (id) (LWEEK[wi + 1] = LWEEK[wi + 1] || []).push(id); }));
+const STREAMS = (typeof CONFIG !== 'undefined' && CONFIG.streams) || {};
+const SLIST = ['2', '3', '4'];
+const CLS = ['10 класс', '11 класс', 'Окончила'];
+const ZACH_URL = 'https://script.google.com/macros/s/AKfycbzLqe1X0R_-HVOpfGXYtXL0RO_Ud72e9HEYinHrGpMErdZ1uJ0V8pq0UCZiXoYfmgS9/exec';
 const WD = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 
 /* ---------- состояние ---------- */
-const fresh = () => ({ v:1, name: TGUSER ? TGUSER.first_name : '', cls:1, ent:'', days:5, time:1, goal:'', marks:{}, hard:{}, ways:{}, diag:{}, plan:null, done:{}, doneAt:{}, doneDays:{}, xp:0, slot:null, created:null, pts:null });
+const fresh = () => ({ v:1, name: TGUSER ? TGUSER.first_name : '', cls:1, stream:'', goal:'', plan:null, done:{}, doneAt:{}, doneDays:{}, xp:0, slot:null, created:null, pts:null });
 let S = load();
-let UI = { scr: S.plan ? 'home' : 'welcome', tab: 0, q: 0, picked: null, daySel: null, stack: [] };
+let UI = { scr: 'welcome', tab: 0, q: 0, picked: null, daySel: null, stack: [] };
 
 function load() { try { return Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { return fresh(); } }
+// план не храним: он каждый раз собирается заново по неделе потока
+const packS = () => JSON.stringify(Object.assign({}, S, { plan: null }));
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+  try { localStorage.setItem(KEY, packS()); } catch (e) {}
   // копия в облаке Телеграма: план не потеряется на другом телефоне
-  try { if (tg && tg.CloudStorage) { const s = JSON.stringify(S); if (s.length < 4000) tg.CloudStorage.setItem('state', s); } } catch (e) {}
+  try { if (tg && tg.CloudStorage) { const s = packS(); if (s.length < 4000) tg.CloudStorage.setItem('state', s); } } catch (e) {}
   try { syncSoon(); } catch (e) {}
 }
 if (tg && tg.CloudStorage && !localStorage.getItem(KEY)) {
-  try { tg.CloudStorage.getItem('state', (err, val) => { if (!err && val) { try { S = Object.assign(fresh(), JSON.parse(val)); UI.scr = S.plan ? 'home' : 'welcome'; render(); } catch (e) {} } }); } catch (e) {}
+  try { tg.CloudStorage.getItem('state', (err, val) => { if (!err && val) { try { S = Object.assign(fresh(), JSON.parse(val)); refreshPlan(); UI.scr = S.plan ? 'home' : 'welcome'; render(); } catch (e) {} } }); } catch (e) {}
 }
 
 /* ---------- даты ---------- */
@@ -219,102 +210,43 @@ function weightOf(l) {
   return 1;
 }
 const isProse = (l) => weightOf(l) >= 1;
-// лимит недели задается в buildPlan: до 5 тем, максимум 6
 
-function buildPlan() {
-  const t0 = today();
-  let end = S.ent ? parse(S.ent) : addDays(t0, 7 * 26);
-  if (end - t0 < 21 * 864e5) end = addDays(t0, 21);
-  const lastStudy = addDays(end, -8); // последняя неделя только пробники
-  const pat = PATTERN[S.days] || PATTERN[5];
-  // учебные недели: дни по выбранному графику, от сегодня до недели пробников
-  const weekDays = {};
-  for (let d = new Date(t0); d <= lastStudy; d = addDays(d, 1)) if (pat.includes(d.getDay())) { const w = dkey(monday(d)); (weekDays[w] = weekDays[w] || []).push(dkey(d)); }
-  const wkeys = Object.keys(weekDays).sort();
-  const fullDays = pat.length;
-  const weakTheory = !!S.hard[2], weakLyric = !!S.hard[3], weakHero = !!S.hard[1];
-  const wrong = new Set(Object.entries(S.diag).filter(([k, v]) => !v).map(([k]) => k));
-  const items = LS.map((l) => {
-    let st = S.marks[l.id] || 3;
-    if (wrong.has(l.id) && st === 1) st = 2;
-    const weak = (weakTheory && l.i <= 6) || (weakLyric && isLyric(l));
-    const tasks = st === 3 ? ['video', 'notes', 'test'] : st === 2 ? ['notes', 'test'] : ['test'];
-    if (weak || (weakHero && st !== 1)) tasks.push('review');
-    const w = weightOf(l) * (st === 1 ? 0.4 : st === 2 ? 0.7 : 1);
-    return { id: l.id, st, weak, tasks, w, prose: isProse(l) };
-  });
-  // лимит тем в неделю: обычно до 5, если не помещается, до 6 (иначе выгорание).
-  // каждая тема = 1 место; если и по 6 не помещается, то, что ученица уже знает
-  // (только быстрый тест), считается как треть места: три повтора = одна тема
-  const slotOf = (it, mode) => mode >= 1 && it.st === 1 ? 1 / 3 : 1;
-  const frac = (w) => Math.min(1, weekDays[w].length / fullDays);
-  const TRIES = [[5, 0], [6, 0], [5, 1], [6, 1]];
-  let cap = 6, mode = 1, fits = false;
-  for (const [c, m] of TRIES) {
-    const need = items.reduce((a, x) => a + slotOf(x, m), 0);
-    const have = wkeys.reduce((a, w) => a + Math.max(1, Math.round(c * frac(w))), 0);
-    if (need <= have + 1e-9) { cap = c; mode = m; fits = true; break; }
-  }
-  const caps = wkeys.map((w) => Math.max(1, Math.round(cap * frac(w))));
-  const totalS = items.reduce((a, x) => a + slotOf(x, mode), 0);
-  const capSum = caps.reduce((a, x) => a + x, 0) || 1;
-  const ratio = Math.max(1, totalS / capSum); // >1: даже по 6 не помещается
-  // если не помещается, лимит поднимается ровно для всех недель, без завала в конце
-  const lim = caps.map((c) => c * ratio);
-  const weeks = {}; const put = (i, it) => (weeks[wkeys[i]] = weeks[wkeys[i]] || []).push(it);
-  // раскладка по порядку курса: тема идет в неделю, где ее середина попадает в долю недели, но не сверх лимита
-  const seqFill = (list, capArr) => {
-    const sum = capArr.reduce((a, x) => a + x, 0) || 1; const tot = list.reduce((a, x) => a + slotOf(x, mode), 0);
-    const bound = []; let c = 0; capArr.forEach((x) => { c += (x / sum) * tot; bound.push(c); });
-    const used = capArr.map(() => 0); let acc = 0, i = 0;
-    list.forEach((it) => {
-      const sl = slotOf(it, mode);
-      while (i < capArr.length - 1 && (acc + sl / 2 > bound[i] + 1e-9 || used[i] + sl > Math.ceil(capArr[i] - 1e-9) + 1e-9)) i++;
-      put(i, it); used[i] += sl; acc += sl;
-    });
-  };
-  if (mode === 0) seqFill(items, lim);
-  else {
-    // повторы (то, что уже знает) раскиданы ровно по всем неделям, а не кучей в начале
-    const known = items.filter((x) => x.st === 1), rest = items.filter((x) => x.st !== 1);
-    const limSum = lim.reduce((a, x) => a + x, 0) || 1; const kc = lim.map(() => 0);
-    known.forEach((it, j) => { const pos = ((j + 0.5) / known.length) * limSum; let i = 0, c = lim[0]; while (i < lim.length - 1 && pos > c) { i++; c += lim[i]; } kc[i]++; put(i, it); });
-    seqFill(rest, lim.map((x, i) => Math.max(0.5, x - kc[i] / 3)));
-    // порядок внутри недели как в курсе
-    Object.values(weeks).forEach((arr) => arr.sort((x, y) => items.indexOf(x) - items.indexOf(y)));
-  }
-  const perWeek = Math.max(...wkeys.map((w) => (weeks[w] || []).reduce((a, x) => a + slotOf(x, mode), 0)), 0);
-  // внутри недели: задания по дням, большое произведение растягивается на несколько дней, пересказ на следующий день
-  const COST = { video: 20, notes: 25, test: 15, review: 10, retell: 10 };
-  const days = {}; const wk = {}; const load2 = {};
-  wkeys.forEach((w) => {
-    const its = weeks[w] || []; wk[w] = its.map((x) => x.id); load2[w] = its.reduce((a, x) => a + x.w, 0);
-    const ds = weekDays[w]; const n = ds.length; if (!its.length) return;
-    const seq = [];
-    its.forEach((it) => { it.tasks.forEach((k) => seq.push({ t: it.id + ':' + k, c: COST[k] * (it.w >= 2 && k !== 'test' ? 1.6 : 1), id: it.id })); });
-    const tot = seq.reduce((a, x) => a + x.c, 0); let acc = 0; const lastDay = {};
-    seq.forEach((x) => { const di = Math.min(n - 1, Math.floor((acc / tot) * n)); (days[ds[di]] = days[ds[di]] || []).push(x.t); lastDay[x.id] = di; acc += x.c; });
-    its.filter((it) => it.prose).forEach((it) => { const di = Math.min(n - 1, lastDay[it.id] + 1); (days[ds[di]] = days[ds[di]] || []).push(it.id + ':retell'); });
-  });
-  const allDays = Object.keys(days);
-  const mins = allDays.map((k) => days[k].reduce((a, t) => a + COST[t.split(':')[1]], 0));
-  const need = Math.round(mins.reduce((a, x) => a + x, 0) / Math.max(1, allDays.length));
-  return { v: 2, cap, mode, fits, perWeek: Math.round(perWeek), days, weeks: wk, load: load2, ratio, need, minutes: TIMES[S.time], end: dkey(end), start: dkey(t0), studyDays: allDays.length, known: items.filter((x) => x.st === 1).length, fresh: items.filter((x) => x.st === 3).length };
+/* неделя потока: из CONFIG.streams (js/data.js), каждый понедельник +1 */
+function streamWeek(st) {
+  const c = STREAMS[st]; if (!c) return 0;
+  const diff = Math.floor((today() - parse(c.monday)) / 6048e5);
+  return Math.min(Math.max(diff < 0 ? c.before : c.week + diff, 1), NWEEKS);
 }
+/* общий план потока: с текущей недели потока до конца курса, пн-пт по одному уроку, сб зачет */
+function buildPlan() {
+  const cw = streamWeek(S.stream);
+  if (!cw) return { v: 3, pending: true, days: {}, weeks: {}, wnum: {}, end: '', start: dkey(today()) };
+  const m0 = monday(today()); const days = {}, weeks = {}, wnum = {};
+  for (let w = cw; w <= NWEEKS; w++) {
+    const mon = addDays(m0, (w - cw) * 7), wk = dkey(mon), ids = LWEEK[w] || [];
+    weeks[wk] = ids; wnum[wk] = w;
+    ids.forEach((id, i) => {
+      const dk = dkey(addDays(mon, Math.min(i, 4)));
+      const arr = (days[dk] = days[dk] || []);
+      arr.push(id + ':video', id + ':notes', id + ':test');
+      if (isProse(lessonById(id))) arr.push(id + ':retell');
+    });
+  }
+  return { v: 3, cw, days, weeks, wnum, end: dkey(addDays(m0, (NWEEKS - cw) * 7 + 5)), start: dkey(m0) };
+}
+function refreshPlan() { S.plan = S.stream ? buildPlan() : null; }
 
 /* ---------- помощники ---------- */
 // видеоурок показывается в плане только когда у урока есть ссылка на видео в data.js
 const visible = (t) => { const [id, k] = t.split(':'); return k !== 'video' || !!(lessonById(id) || {}).video; };
 const dayTasks = (k) => (S.plan.days[k] || []).filter(visible);
 function weekSummary(ids) {
-  const rep = ids.filter((id) => S.marks[id] === 1).length; const own = ids.filter((id) => S.marks[id] !== 1);
-  const big = own.filter((id) => isProse(lessonById(id))).length, small = own.length - big;
   const f = (n, a, b, c) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
-  return [big ? f(big, 'произведение', 'произведения', 'произведений') : '', small ? f(small, 'короткая тема', 'короткие темы', 'коротких тем') : '', rep ? f(rep, 'повтор', 'повтора', 'повторов') : ''].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' и $1');
+  return f(ids.length, 'тема', 'темы', 'тем');
 }
 const loadLabel = (x) => x <= 4.5 ? '🌿 легкая' : x <= 7.5 ? '🌸 спокойная' : '🔥 плотная';
 const lessonById = (id) => LS.find((l) => l.id === id);
-const TASKN = { video: ['🎬', 'Видеоурок'], notes: ['📒', 'Конспект'], test: ['✅', 'Тест в формате ЕНТ'], review: ['🩹', 'Повторение слабой темы'], retell: ['🗣️', 'Пересказ куратору'] };
+const TASKN = { video: ['🎬', 'Видеоурок'], notes: ['📒', 'Конспект'], test: ['✅', 'Тест в формате ЕНТ'], review: ['🩹', 'Повторение слабой темы'], retell: ['🗣️', 'Литра за минуту'] };
 const TASKR = { video: 'video', notes: 'notes', test: 'test', review: 'test', retell: 'notes' };
 function streak() {
   let s = 0; let d = today();
@@ -338,7 +270,6 @@ function openLesson(id, kind) {
 
 /* ---------- экраны ---------- */
 const TOP = `<div class="top"><img src="logo.jpg" alt=""><b>dilya.litra</b><span>ЛИТЕРАТУРА К ЕНТ</span></div>`;
-const prog = (n, p) => `<div class="prog"><div class="bar" style="flex-grow:1"><i style="width:${p}%"></i></div><span>${n}/4</span></div>`;
 const say = (img, txt) => `<div class="say"><img src="${M[img]}" alt=""><div>${txt}</div></div>`;
 
 const V = {};
@@ -348,92 +279,39 @@ V.welcome = () => `${TOP}<div class="scr">
     <p class="lbl">давай знакомиться</p>
     <h1 class="ser" style="font-size:46px">Привет${S.name ? ', ' + esc(S.name) : ''}!</h1>
     <span class="scrpt">я Диля, твоя помощница</span>
-    <p class="lead" style="text-align:center">Ответь на вопросы, это займет 10-15 минут. По ответам я соберу план подготовки к ЕНТ только для тебя.</p>
-    <div style="align-self:stretch;display:flex;flex-direction:column;gap:6px;margin-top:4px">
-      <div class="step"><i>🎀</i>О тебе и твоем времени</div>
-      <div class="step"><i>📚</i>Что уже прочитано из списка ЕНТ</div>
-      <div class="step"><i>🩹</i>Что дается тяжело</div>
-      <div class="step"><i>⭐</i>Мини-тест, не на оценку</div>
-    </div>
+    <p class="lead" style="text-align:center">Ответь на пару вопросов, это займет минуту. Потом сразу откроется план твоего потока на эту неделю.</p>
   </div>
   <button class="dbtn" data-go="s1">Начать</button>
 </div>`;
 
-V.s1 = () => `${TOP}<div class="scr">${prog(1, 25)}
+V.s1 = () => `${TOP}<div class="scr">
   <div class="card" style="display:flex;flex-direction:column;gap:14px">
-    <div><p class="lbl">шаг 1 · о тебе</p><h1 class="ser" style="font-size:34px">Расскажи о себе</h1></div>
-    <label class="q"><b>Как тебя зовут?</b><input class="inp" id="nm" value="${esc(S.name)}" placeholder="Имя"></label>
-    <div class="q"><b>В каком ты классе?</b><div class="row">${['10 класс', '11 класс', 'Окончила'].map((t, i) => `<button class="chip ${S.cls === i ? 'on' : ''}" data-set="cls" data-v="${i}">${t}</button>`).join('')}</div></div>
-    <label class="q"><b>Когда сдаешь ЕНТ?</b><input class="inp" type="date" id="ent" value="${S.ent}" min="${dkey(today())}"></label>
-    <div class="q"><b>Сколько дней в неделю готова заниматься?</b><div class="row">${[3, 4, 5, 6, 7].map((n) => `<button class="chip ${S.days === n ? 'on' : ''}" data-set="days" data-v="${n}" style="width:46px;padding:0">${n}</button>`).join('')}</div></div>
-    <div class="q"><b>Сколько времени в день?</b><div class="row">${TIMEL.map((t, i) => `<button class="chip ${S.time === i ? 'on' : ''}" data-set="time" data-v="${i}">${t}</button>`).join('')}</div></div>
+    <div><p class="lbl">анкета</p><h1 class="ser" style="font-size:34px">Расскажи о себе</h1></div>
+    <label class="q"><b>Имя и фамилия</b><input class="inp" id="nm" value="${esc(S.name)}" placeholder="Например, Айша Узак"></label>
+    <div class="q"><b>В каком ты классе?</b><div class="row">${CLS.map((t, i) => `<button class="chip ${S.cls === i ? 'on' : ''}" data-set="cls" data-v="${i}">${t}</button>`).join('')}</div></div>
+    <div class="q"><b>Твой поток</b><div class="row">${SLIST.map((k) => `<button class="chip ${S.stream === k ? 'on' : ''}" data-stream="${k}" style="flex:1">${k} поток</button>`).join('')}</div></div>
     <label class="q"><b>На сколько баллов цель? 🎯</b><input class="inp" id="goal" inputmode="numeric" value="${esc(S.goal)}" placeholder="Например, 45"></label>
   </div>
-  <button class="dbtn" data-go="s2" data-save="1">Дальше</button>
+  <button class="dbtn" data-finish="1" ${S.stream ? '' : 'disabled'}>Готово</button>
+  ${S.stream ? '' : `<p class="small center" style="margin:0">Выбери поток, чтобы продолжить</p>`}
 </div>`;
-
-V.s2 = () => {
-  const list = LS.filter((l) => groupOf(l) === UI.tab);
-  const cnt = Object.keys(S.marks).length;
-  return `${TOP}<div class="scr">${prog(2, 50)}
-  <div><p class="lbl">шаг 2 · список ЕНТ</p><h1 class="ser" style="font-size:32px">Что ты уже прочитала?</h1></div>
-  <div class="tabs">${GROUPS.map((g, i) => `<button class="chip ${UI.tab === i ? 'on' : ''}" data-tab="${i}">${g}</button>`).join('')}</div>
-  <div class="row"><button class="chip" data-all="1" style="flex:1;font-size:12px">📖 Всё читала</button><button class="chip" data-all="3" style="flex:1;font-size:12px">🙈 Ничего</button></div>
-  ${list.map((l) => { const m = S.marks[l.id]; return `<div class="work"><div class="t">${esc(l.title)} <small>${esc(l.author || '')}</small></div>
-    <div class="three"><button class="chip ${m === 1 ? 'on' : ''}" data-mark="${l.id}" data-v="1">📖 Читала</button><button class="chip ${m === 2 ? 'on' : ''}" data-mark="${l.id}" data-v="2">🤏 Примерно</button><button class="chip ${m === 3 ? 'on' : ''}" data-mark="${l.id}" data-v="3">🙈 Нет</button></div></div>`; }).join('')}
-  <div class="sticky"><span class="small">Отмечено <b style="color:var(--burg)">${cnt}</b> из ${LS.length}. Неотмеченное я посчитаю как «нет».</span>
-  ${UI.tab < GROUPS.length - 1 ? `<button class="dbtn light" data-tab="${UI.tab + 1}">Следующий раздел →</button>` : ''}<button class="dbtn" data-go="s3">Дальше</button></div>
-</div>`;
-};
-
-V.s3 = () => `${TOP}<div class="scr">${prog(3, 75)}
-  <div class="card" style="display:flex;flex-direction:column;gap:10px">
-    <div><p class="lbl">шаг 3 · можно несколько</p><h1 class="ser" style="font-size:32px">Что дается тяжелее?</h1></div>
-    <div class="tiles">${HARD.map((t, i) => `<button class="chip ${S.hard[i] ? 'on' : ''}" data-flip="hard" data-v="${i}" style="min-height:52px;text-align:left;font-size:13px;line-height:1.25">${t}</button>`).join('')}</div>
-    <b style="font-size:14px;margin-top:4px">Как тебе удобнее учиться?</b>
-    <div class="row">${WAYS.map((t, i) => `<button class="chip ${S.ways[i] ? 'on' : ''}" data-flip="ways" data-v="${i}" style="font-size:13px">${t}</button>`).join('')}</div>
-  </div>
-  ${say('think', 'Слабые темы поставлю в план с повторением, чтобы они точно закрепились 💗')}
-  <button class="dbtn" data-go="s4">Дальше</button>
-</div>`;
-
-V.s4 = () => {
-  const q = DIAG[UI.q], p = UI.picked;
-  return `${TOP}<div class="scr">${prog(4, 75 + Math.round((UI.q / DIAG.length) * 25))}
-  <p class="lbl">шаг 4 · мини-тест</p>
-  ${say('read', UI.q === 0 ? 'Это не на оценку! Я смотрю, с чего тебе начать.' : p === null ? 'Не знаешь? Просто выбери наугад, ничего страшного 💗' : p === q.a ? 'Умница!' : 'Ничего, это мы как раз подтянем.')}
-  <div class="card" style="display:flex;flex-direction:column;gap:6px">
-    <span style="font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--label)">ВОПРОС ${UI.q + 1} ИЗ ${DIAG.length} · ${esc(q.w.toUpperCase())}</span>
-    <span style="font-size:17px;font-weight:800;line-height:1.4;color:var(--ink)">${esc(q.q)}</span>
-  </div>
-  <div style="display:flex;flex-direction:column;gap:7px">${q.o.map((o, i) => `<button class="chip opt ${p !== null && i === q.a ? 'ok' : p === i ? 'no' : ''}" data-ans="${i}" ${p !== null ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
-  ${p !== null ? `<div class="fb ${p === q.a ? 'ok' : 'no'}">${p === q.a ? 'Верно! +10 опыта' : 'Правильный ответ: ' + esc(q.o[q.a]) + '. Эта тема пойдет в план на повторение.'}</div>` : ''}
-  <button class="dbtn" data-next="1" ${p === null ? 'disabled' : ''}>${UI.q < DIAG.length - 1 ? 'Дальше' : 'Собрать мой план'}</button>
-</div>`;
-};
 
 V.ready = () => {
-  const P = S.plan, ok = Object.values(S.diag).filter(Boolean).length;
-  const weeks = Object.keys(P.weeks).length;
-  const over = !P.fits;
+  const P = S.plan;
   return `${TOP}<div class="scr">
   <div class="card center" style="display:flex;flex-direction:column;gap:8px;box-shadow:0 10px 40px rgba(107,38,51,.08)">
     <img src="${M.star}" alt="" style="width:120px;height:120px;object-fit:contain">
-    <p class="lbl">готово</p>
-    <h1 class="ser" style="font-size:40px">Твой план готов!</h1>
-    <span class="scrpt">собран только для тебя</span>
+    <p class="lbl">${esc(S.stream)} поток</p>
+    <h1 class="ser" style="font-size:40px">${P.pending ? 'Ты в списке!' : 'Всё готово!'}</h1>
+    ${P.pending ? `<p class="lead" style="text-align:center">Занятия у ${esc(S.stream)} потока скоро начнутся. Как только Диля назовет дату, здесь появится твой план 💗</p>`
+      : `<span class="scrpt">твой поток сейчас на ${P.cw} неделе</span>
     <div class="tiles" style="align-self:stretch;margin-top:4px">
-      <div class="tile"><b>🗓️ ${weeks}</b><span>недель учебы</span></div>
-      <div class="tile"><b>⏱️ ~${P.need} мин</b><span>в учебный день</span></div>
-      <div class="tile"><b>📖 ${P.known}</b><span>только повторить</span></div>
-      <div class="tile"><b>🆕 ${P.fresh}</b><span>изучить с нуля</span></div>
+      <div class="tile"><b>🗓️ ${P.cw}</b><span>неделя курса</span></div>
+      <div class="tile"><b>📚 ${(P.weeks[P.start] || []).length}</b><span>тем на неделе</span></div>
     </div>
-    <div class="tile" style="align-self:stretch;background:var(--rose)"><b>⭐ ${ok} из ${DIAG.length}</b><span>мини-тест</span></div>
-    ${over ? `<div class="warn" style="align-self:stretch">До ЕНТ осталось мало недель, поэтому в неделю получится около ${P.perWeek} тем, это больше спокойной нормы. Если можешь начать раньше или часть произведений уже знаешь, отметь это в анкете: план станет легче.</div>` : P.cap > 5 ? `<div class="fb ok" style="align-self:stretch">До ЕНТ не так много времени, поэтому в некоторые недели будет до 6 тем. Это максимум, больше не будет 💗</div>` : `<div class="fb ok" style="align-self:stretch">Спокойный темп: не больше 5 тем в неделю 💗</div>`}
-    <p class="small" style="margin:2px 0 0">Последняя неделя перед ЕНТ (с ${human(addDays(parse(P.end), -7))}) только для пробников. План пересобирается, если что-то пошло не так.</p>
+    <p class="small" style="margin:2px 0 0">С понедельника по пятницу по одной теме в день, в субботу зачет.</p>`}
   </div>
-  <button class="dbtn" data-go="home">Смотреть мой план</button>
-  ${over ? `<button class="dbtn light" data-go="s1">Изменить ответы</button>` : ''}
+  <button class="dbtn" data-go="home">${P.pending ? 'Хорошо' : 'Смотреть план'}</button>
 </div>`;
 };
 
@@ -445,20 +323,20 @@ function weekDays() {
 V.home = () => {
   const P = S.plan; const { sel, list } = weekDays();
   const wkey = dkey(list[0]); const wl = (P.weeks[wkey] || []);
-  const wn = Object.keys(P.weeks).sort().indexOf(wkey) + 1;
+  const wn = P.wnum[wkey] || 0;
   const tasks = dayTasks(sel);
   const cur = wl.find((id) => lessonState(id) !== 'done');
   const offs = [0, 46, 60, 30, -20, -56, -40, 0, 40];
   const isPast = parse(sel) < today();
   return `${TOP}<div class="scr nav">
   <div class="pills"><span style="color:#C2410C">🔥 ${streak()}</span><span style="color:#2A6FA0">❄️ 0</span><span>⚡ ${S.xp}</span></div>
-  <div class="banner"><div><p>мой план · ${wn > 0 ? 'неделя ' + wn : 'вне плана'}</p><h3>${wl.length ? weekSummary(wl) + ' · ' + loadLabel(P.load[wkey] || 0) : 'На этой неделе отдых или пробники'}</h3></div><button data-go="plan" aria-label="Весь план">☰</button></div>
+  <div class="banner"><div><p>план потока · ${wn > 0 ? 'неделя ' + wn : 'ждем старта'}</p><h3>${wl.length ? weekSummary(wl) + ' · ' + esc(S.stream) + ' поток' : P.pending ? 'Скоро старт ' + esc(S.stream) + ' потока 💗' : 'Курс пройден! Дальше пробники'}</h3></div><button data-go="plan" aria-label="Весь план">☰</button></div>
   <div class="days">${list.map((d) => { const k = dkey(d); const has = dayTasks(k).length; const allD = has && dayTasks(k).every((t) => S.done[t]); return `<button class="day ${k === sel ? 'sel' : ''} ${!has && d.getDay() !== 6 ? 'off' : ''}" data-day="${k}">${WD[d.getDay()]}<b>${d.getDate()}</b><em>${d.getDay() === 6 ? '🎓' : allD ? '✓' : has ? '•' : ''}</em></button>`; }).join('')}</div>
   ${wl.length ? `<div class="path">${wl.map((id, i) => { const st = lessonState(id); const c = id === cur; return `<div class="nw" style="transform:translateX(${offs[i % offs.length]}px)">${c ? `<img class="cat" src="${M.happy}" alt=""><span class="bub">${dkey(today()) === sel ? 'СЕГОДНЯ' : 'ДАЛЬШЕ'}</span>` : ''}<button class="node ${c ? 'cur' : st}" data-lesson="${id}">${st === 'done' ? '✓' : '★'}</button><span class="nm">${esc(lessonById(id).title)}</span></div>`; }).join('')}
     <div class="nw" style="margin-top:14px"><button class="node zach" data-go="zach">🎓</button><span class="nm">Суббота: зачет</span></div></div>` : ''}
   <div class="card" style="padding:12px 14px;margin-top:22px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><b style="font-family:var(--serif);font-size:22px;color:var(--ink)">${dkey(today()) === sel ? 'Сегодня' : WD[parse(sel).getDay()] + ', ' + human(parse(sel))}</b><span style="font-size:12px;font-weight:700;color:var(--label)">${tasks.filter((t) => S.done[t]).length} из ${tasks.length}</span></div>
-    ${tasks.length ? tasks.map((t) => { const [id, k] = t.split(':'); const l = lessonById(id); const d = !!S.done[t]; const rt = k === 'retell'; return `<div class="task ${d ? 'done' : ''}"><button class="ck ${d ? 'on' : ''}" data-done="${t}" aria-label="Отметить">${d ? '✓' : ''}</button><div class="tt"><b>${TASKN[k][0]} ${rt ? 'Пересказ: ' + esc(l.title) : TASKN[k][1]}</b><span>${rt ? 'Отправь голосовое своему куратору, потом поставь галочку' : esc(l.title)}</span></div><button class="go" data-open="${id}" data-kind="${TASKR[k]}">${rt ? 'Конспект' : 'Открыть'}</button></div>`; }).join('') : `<p class="lead" style="padding:6px 0">${parse(sel).getDay() === 6 ? 'Суббота: зачет по произведениям недели 🎓' : 'В этот день отдыхаем 💗'}</p>`}
+    ${tasks.length ? tasks.map((t) => { const [id, k] = t.split(':'); const l = lessonById(id); const d = !!S.done[t]; const rt = k === 'retell'; return `<div class="task ${d ? 'done' : ''}"><button class="ck ${d ? 'on' : ''}" data-done="${t}" aria-label="Отметить">${d ? '✓' : ''}</button><div class="tt"><b>${TASKN[k][0]} ${rt ? 'Литра за минуту: ' + esc(l.title) : TASKN[k][1]}</b><span>${rt ? 'Голосовое куратору в течение 48 часов, потом поставь галочку' : esc(l.title)}</span></div><button class="go" data-open="${id}" data-kind="${TASKR[k]}">${rt ? 'Конспект' : 'Открыть'}</button></div>`; }).join('') : `<p class="lead" style="padding:6px 0">${P.pending ? 'Скоро тут появятся задания 💗' : parse(sel).getDay() === 6 ? 'Суббота: зачет по произведениям недели 🎓' : 'В этот день отдыхаем 💗'}</p>`}
     ${isPast && tasks.some((t) => !S.done[t]) ? `<div class="warn" style="margin-top:8px">Этот день прошел, но задания еще можно догнать.</div>` : ''}
   </div>
 </div>${bnav('home')}`;
@@ -467,26 +345,23 @@ V.home = () => {
 V.plan = () => {
   const P = S.plan; const wk = Object.keys(P.weeks).sort(); const nowW = dkey(monday(today()));
   return `${TOP}<div class="scr nav">
-  <div><p class="lbl">до ЕНТ ${human(parse(P.end))}</p><h1 class="ser" style="font-size:36px">Весь мой план</h1></div>
-  ${wk.map((w, i) => { const ids = P.weeks[w]; const done = ids.filter((id) => lessonState(id) === 'done').length; return `<div class="card wk ${w === nowW ? 'now' : ''}" style="padding:12px 14px"><div class="wh"><b>Неделя ${i + 1}${w === nowW ? ' · сейчас' : ''}</b><span>${human(parse(w))} · ${loadLabel(P.load[w] || 0)} · ${done}/${ids.length}</span></div>
-    ${ids.map((id) => { const l = lessonById(id); const st = lessonState(id); const mk = S.marks[id] || 3; return `<div class="li"><span>${st === 'done' ? '✅' : mk === 1 ? '📖' : mk === 2 ? '🤏' : '🆕'}</span>${esc(l.title)}<em>${mk === 1 ? 'повтор' : mk === 2 ? 'освежить' : 'с нуля'}</em></div>`; }).join('')}</div>`; }).join('')}
-  <div class="card center" style="display:flex;flex-direction:column;gap:6px"><img src="${M.love}" alt="" style="width:90px;height:90px;object-fit:contain"><b style="font-family:var(--serif);font-size:24px;color:var(--ink)">Последняя неделя: пробники</b><p class="small" style="margin:0">Разбираем варианты ЕНТ и отдыхаем перед экзаменом</p></div>
+  <div><p class="lbl">${esc(S.stream)} поток</p><h1 class="ser" style="font-size:36px">План по неделям</h1></div>
+  ${P.pending ? `<div class="card" style="padding:12px 14px"><p class="lead" style="margin:0">Неделя 1 откроется со стартом потока: ${(LWEEK[1] || []).map((id) => esc(lessonById(id).title)).join(', ')}.</p></div>` : ''}
+  ${wk.map((w, i) => { const ids = P.weeks[w]; const done = ids.filter((id) => lessonState(id) === 'done').length; return `<div class="card wk ${w === nowW ? 'now' : ''}" style="padding:12px 14px"><div class="wh"><b>Неделя ${P.wnum[w]}${w === nowW ? ' · сейчас' : ''}</b><span>с ${human(parse(w))} · ${done}/${ids.length}</span></div>
+    ${ids.map((id) => { const l = lessonById(id); const st = lessonState(id); return `<div class="li"><span>${st === 'done' ? '✅' : st === 'part' ? '🌸' : '📚'}</span>${esc(l.title)}</div>`; }).join('')}</div>`; }).join('')}
+  <div class="card center" style="display:flex;flex-direction:column;gap:6px"><img src="${M.love}" alt="" style="width:90px;height:90px;object-fit:contain"><b style="font-family:var(--serif);font-size:24px;color:var(--ink)">После курса: пробники</b><p class="small" style="margin:0">Разбираем варианты ЕНТ и готовимся к экзамену</p></div>
 </div>${bnav('plan')}`;
 };
 
 V.zach = () => {
   const P = S.plan; const w = dkey(monday(today())); const ids = (P.weeks[w] || []);
-  const T = ['10:00','10:10','10:20','10:30','10:40','10:50','11:00','11:10','11:20','11:30','11:40','11:50'];
-  const taken = new Set([0, 1, 4, 6, 9]);
   return `${TOP}<div class="scr nav">
   <div><p class="lbl">суббота · ${human(addDays(parse(w), 5))}</p><h1 class="ser" style="font-size:36px">Зачет недели</h1></div>
   ${ids.length ? `<div class="row">${ids.map((id) => `<span class="tag">${esc(lessonById(id).title)}</span>`).join('')}</div>` : `<p class="lead">На этой неделе в плане нет произведений.</p>`}
-  <div class="card" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:26px">📝</span><span style="display:flex;flex-direction:column"><b style="font-size:15px;color:var(--ink)">Письменная часть</b><span style="font-size:12.5px;color:var(--muted)">тест по каждому произведению недели</span></span></div>
-    ${ids.map((id) => `<button class="chip" data-open="${id}" data-kind="test" style="text-align:left;font-size:13px">✅ ${esc(lessonById(id).title)}</button>`).join('')}</div>
-  <div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:26px">🎙️</span><span style="display:flex;flex-direction:column"><b style="font-size:15px;color:var(--ink)">Устно с куратором</b><span style="font-size:12.5px;color:var(--muted)">7 минут, звонок в Телеграме</span></span></div>
-    <div class="slots">${T.map((t, i) => `<button class="chip ${taken.has(i) ? 'taken' : ''} ${S.slot === t ? 'on' : ''}" data-slot="${t}">${t}</button>`).join('')}</div>
-    <div class="step" style="font-size:13px"><i>🎀</i>${S.slot ? 'Ты записана на ' + S.slot + '. Бот напомнит за час.' : 'Выбери свободное время'}</div>
-    <p class="small" style="margin:0">Пример: настоящая запись к кураторам подключится следующим шагом.</p>
+  ${ids.length ? `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:26px">📝</span><span style="display:flex;flex-direction:column"><b style="font-size:15px;color:var(--ink)">Повтори перед зачетом</b><span style="font-size:12.5px;color:var(--muted)">тест по каждому произведению недели</span></span></div>
+    ${ids.map((id) => `<button class="chip" data-open="${id}" data-kind="test" style="text-align:left;font-size:13px">✅ ${esc(lessonById(id).title)}</button>`).join('')}</div>` : ''}
+  <div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:26px">🗓️</span><span style="display:flex;flex-direction:column"><b style="font-size:15px;color:var(--ink)">Запись на время</b><span style="font-size:12.5px;color:var(--muted)">с 13:00 до 18:00, по 12 минут</span></span></div>
+    <a class="dbtn" href="${ZACH_URL}" data-ext="1" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:0">Записаться на зачет</a>
   </div>
 </div>${bnav('zach')}`;
 };
@@ -499,13 +374,13 @@ V.me = () => {
     <p class="lbl">мой профиль</p><h1 class="ser" style="font-size:40px">${esc(S.name || 'Привет!')}</h1>
     <div class="tiles" style="align-self:stretch">
       <div class="tile"><b>🔥 ${streak()}</b><span>серия</span></div><div class="tile"><b>⚡ ${S.xp}</b><span>опыт</span></div>
-      <div class="tile"><b>✅ ${doneN}/${totalN}</b><span>заданий</span></div><div class="tile"><b>🎯 ${esc(S.goal || '?')}</b><span>цель</span></div>
+      <div class="tile"><b>✅ ${doneN}/${totalN}</b><span>заданий</span></div><div class="tile"><b>🎯 ${esc(S.goal || '?')}</b><span>цель</span></div><div class="tile"><b>🎀 ${esc(S.stream || '?')}</b><span>поток</span></div><div class="tile"><b>🗓️ ${S.plan.wnum ? (S.plan.cw || '?') : '?'}</b><span>неделя</span></div>
       ${S.pts ? `<div class="tile" style="background:var(--rose)"><b>🏆 ${S.pts.week}</b><span>баллов за неделю</span></div><div class="tile" style="background:var(--rose)"><b>💎 ${S.pts.total}</b><span>баллов всего</span></div>` : ''}
     </div>
     <div style="align-self:stretch"><div class="bar"><i style="width:${totalN ? Math.round((doneN / totalN) * 100) : 0}%"></i></div><p class="small" style="margin:6px 0 0">пройдено ${totalN ? Math.round((doneN / totalN) * 100) : 0}% плана</p></div>
   </div>
   ${isStaff() ? `<button class="dbtn" data-pgo="open">🗂️ Панель кураторов</button>` : ''}
-  <button class="dbtn light" data-redo="1">Пройти анкету заново</button>
+  <button class="dbtn light" data-go="s1">Изменить анкету</button>
   <a class="dbtn light" href="index.html?nointro=1" style="text-transform:none;letter-spacing:0">🌸 Открыть весь сайт курса</a>
   <button class="chip" data-reset="1" style="color:var(--bad)">Сбросить всё</button>
 </div>${bnav('me')}`;
@@ -537,9 +412,10 @@ function syncData() {
     if (kind === 'retell' && k <= tk) retell[id] = [k, S.done[t] ? ((S.doneAt || {})[t] || '?') : ''];
   }));
   const wk = Object.keys(S.plan.weeks).sort(), cw = dkey(monday(today()));
-  return { name: S.name, created: S.created, streak: streak(), xp: S.xp, done, total, goal: S.goal, ent: S.ent || S.plan.end,
-    tests, wrong, retell, week: S.plan.weeks[cw] || [], hard: HARD.filter((_, i) => S.hard[i]),
-    plan: { late, due, end: S.plan.end, weeks: wk.length, wn: wk.indexOf(cw) + 1, cls: ['10 класс', '11 класс', 'Окончила'][S.cls] || '' } };
+  if (S.plan.pending) return { name: S.name, created: S.created, streak: 0, xp: S.xp, done: 0, total: 0, goal: S.goal, stream: S.stream, tests, wrong, retell: {}, week: [], hard: [], plan: { cls: CLS[S.cls] || '' } };
+  return { name: S.name, created: S.created, streak: streak(), xp: S.xp, done, total, goal: S.goal, ent: S.plan.end, stream: S.stream,
+    tests, wrong, retell, week: S.plan.weeks[cw] || [], hard: [],
+    plan: { late, due, end: S.plan.end, weeks: wk.length, wn: S.plan.wnum[cw] || 0, cls: CLS[S.cls] || '' } };
 }
 let syncT = null;
 function syncSoon(ms) {
@@ -571,6 +447,7 @@ function back() { if (window.Panel && Panel.active) return Panel.back(); if (UI.
 function render() {
   if (window.Panel && Panel.active) return;
   if (['home', 'plan', 'zach', 'me', 'ready'].includes(UI.scr) && !S.plan) UI.scr = 'welcome';
+  if (UI.scr === 'zach' && S.plan.pending) UI.scr = 'home';
   $('#app').innerHTML = V[UI.scr]();
   if (tg && tg.BackButton) { try { UI.stack.length ? tg.BackButton.show() : tg.BackButton.hide(); } catch (e) {} }
 }
@@ -578,8 +455,8 @@ if (tg && tg.BackButton) try { tg.BackButton.onClick(back); } catch (e) {}
 window.dlRender = () => { UI.stack = []; if (UI.scr !== 'welcome' && !S.plan) UI.scr = 'welcome'; render(); window.scrollTo(0, 0); };
 
 function readS1() {
-  const nm = $('#nm'), ent = $('#ent'), goal = $('#goal');
-  if (nm) S.name = nm.value.trim(); if (ent) S.ent = ent.value; if (goal) S.goal = goal.value.trim();
+  const nm = $('#nm'), goal = $('#goal');
+  if (nm) S.name = nm.value.trim(); if (goal) S.goal = goal.value.trim();
 }
 
 document.addEventListener('click', (e) => {
@@ -587,15 +464,8 @@ document.addEventListener('click', (e) => {
   const d = b.dataset;
   if (d.save) readS1();
   if (d.set) { readS1(); S[d.set] = +d.v; haptic(); save(); render(); return; }
-  if (d.tab !== undefined) { UI.tab = +d.tab; haptic(); render(); window.scrollTo(0, 0); return; }
-  if (d.mark) { S.marks[d.mark] = +d.v; haptic(); save(); render(); return; }
-  if (d.all) { LS.filter((l) => groupOf(l) === UI.tab).forEach((l) => { S.marks[l.id] = +d.all; }); haptic(); save(); render(); return; }
-  if (d.flip) { S[d.flip][d.v] = !S[d.flip][d.v]; haptic(); save(); render(); return; }
-  if (d.ans !== undefined && UI.picked === null) { UI.picked = +d.ans; const q = DIAG[UI.q]; const ok = UI.picked === q.a; S.diag[q.id] = ok; if (ok) S.xp += 10; haptic(ok ? 'ok' : ''); save(); render(); return; }
-  if (d.next) {
-    if (UI.q < DIAG.length - 1) { UI.q++; UI.picked = null; render(); return; }
-    S.plan = buildPlan(); S.created = dkey(today()); S.done = {}; save(); haptic('ok'); UI.stack = []; UI.scr = 'ready'; render(); window.scrollTo(0, 0); return;
-  }
+  if (d.stream) { readS1(); S.stream = d.stream; haptic(); save(); render(); return; }
+  if (d.finish) { readS1(); if (!S.stream) return; refreshPlan(); S.created = S.created || dkey(today()); save(); haptic('ok'); UI.stack = []; UI.scr = 'ready'; render(); window.scrollTo(0, 0); syncSoon(500); return; }
   if (d.day) { UI.daySel = d.day; haptic(); render(); return; }
   if (d.done) {
     const was = S.done[d.done];
@@ -608,16 +478,14 @@ document.addEventListener('click', (e) => {
   }
   if (d.open) { openLesson(d.open, d.kind || 'notes'); return; }
   if (d.lesson) { openLesson(d.lesson, 'notes'); return; }
-  if (d.slot) { S.slot = d.slot; haptic('ok'); save(); render(); toast('Записала на ' + d.slot + ' 💗'); return; }
-  if (d.redo) { UI.q = 0; UI.picked = null; S.diag = {}; UI.stack = []; UI.scr = 'welcome'; render(); return; }
+  if (d.ext && tg && tg.openLink) { e.preventDefault(); try { tg.openLink(b.href); } catch (x) { location.href = b.href; } return; }
   if (d.reset) { const doIt = () => { S = fresh(); save(); UI = { scr: 'welcome', tab: 0, q: 0, picked: null, daySel: null, stack: [] }; render(); }; const msg = 'Удалить анкету и весь прогресс?'; if (tg && tg.showConfirm && tg.initData) tg.showConfirm(msg, (ok) => ok && doIt()); else if (confirm(msg)) doIt(); return; }
   if (d.go) {
-    if (d.go === 's4') { UI.q = 0; UI.picked = null; }
     if (d.go === 'home') UI.daySel = null;
     go(d.go);
   }
 });
-if (S.plan && S.plan.v !== 2) { S.plan = buildPlan(); save(); }
+refreshPlan(); UI.scr = S.plan ? 'home' : 'welcome';
 render();
 if (/[?&]demo=panel/.test(location.search) && window.Panel) Panel.open({ demo: true });
 else if (canSync()) {
