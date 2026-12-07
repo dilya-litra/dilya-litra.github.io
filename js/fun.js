@@ -603,14 +603,13 @@ function paintPic(idx){
   const saved = store.paintProg[p.k] || '';
   const filled = cellsArr.map((ch, i) => ch === '.' || saved[i] === '1');
   const total = cellsArr.filter(ch => ch !== '.').length;
-  let cur = keys[0], painting = false, mode = 'brush', zoom = 1;
-  shell('🎨 ' + p.name, `<div class="ptools"><div class="pmodes"><button data-m="brush" class="on">🖌️ Кисть</button><button data-m="fill">🪣 Заливка</button><button data-m="move">✋ Двигать</button></div><button class="pzoom" id="pzm">🔍 Крупнее</button></div>
-    <div class="pscroll" id="psc"><div class="pgrid" id="pg" style="--n:${n}">${cellsArr.map((ch, i) => ch === '.' ? '<i class="bgc"></i>' : `<i data-i="${i}" data-k="${ch}"${filled[i] ? ` class="f" style="background:${p.pal[ch]}"` : ''}><span>${keys.indexOf(ch) + 1}</span></i>`).join('')}</div></div>
+  let cur = keys[0], painting = false, last = -1;
+  shell('🎨 ' + p.name, `<div class="pwrap" id="psc"><div class="pgrid" id="pg" style="--n:${n}">${cellsArr.map((ch, i) => ch === '.' ? '<i class="bgc"></i>' : `<i data-i="${i}" data-k="${ch}"${filled[i] ? ` class="f" style="background:${p.pal[ch]}"` : ''}><span>${keys.indexOf(ch) + 1}</span></i>`).join('')}</div></div>
     <div class="pprog"><i id="ppr"></i></div>
     <div class="ppal" id="pp">${keys.map((k, i) => `<button data-k="${k}" style="--c:${p.pal[k]}"><b>${i + 1}</b><small id="pl${k}"></small></button>`).join('')}</div>
-    <p class="funhint">Выбери цвет снизу и закрашивай клеточки с таким же номером. <b>Кисть</b>: води пальцем. <b>Заливка</b>: одним касанием закрасит весь кусочек. Нажми «Крупнее», если клеточки мелкие 🔍</p>`, `<a class="chip" href="#/games/paint" onclick="FUN.again('paint');return false">Картинки</a>`);
+    <p class="funhint">Выбери цвет снизу и нажми на клеточку с таким же номером: закрасится весь кусочек сразу. Можно водить пальцем 🖌️</p>`, `<a class="chip" href="#/games/paint" onclick="FUN.again('paint');return false">Картинки</a>`);
   const grid = $('#pg'), sc = $('#psc'), els = [...grid.querySelectorAll('i')];
-  const fit = () => { const w = sc.clientWidth * zoom; grid.style.width = w + 'px'; grid.style.setProperty('--fs', Math.max(7, w / n * .5) + 'px'); };
+  const fit = () => { const cs = Math.floor((sc.clientWidth - 10) / n); grid.style.setProperty('--cs', cs + 'px'); grid.style.setProperty('--fs', Math.max(7, cs * .55) + 'px'); };
   fit(); window.addEventListener('resize', fit); onStop(() => window.removeEventListener('resize', fit));
   function save(){ store.paintProg[p.k] = filled.map(x => x ? '1' : '0').join(''); persist(); }
   function counts(){
@@ -620,15 +619,15 @@ function paintPic(idx){
   function choose(k){ cur = k; document.querySelectorAll('#pp button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); els.forEach(el => el.classList.toggle('hl', el.dataset.k === k && !el.classList.contains('f'))); }
   function paintCell(i){ const el = els[i]; filled[i] = true; el.classList.add('f'); el.classList.remove('hl'); el.style.background = p.pal[cellsArr[i]]; }
   function fill(el){
-    if (!el || !el.dataset.i || el.classList.contains('f')) return;
-    const i = +el.dataset.i;
+    if (!el || !el.dataset.i) return;
+    const i = +el.dataset.i; if (i === last) return; last = i;
+    if (el.classList.contains('f')) return;
     if (el.dataset.k !== cur) { el.classList.add('wr'); setTimeout(() => el.classList.remove('wr'), 250); return; }
-    if (mode === 'fill') {
-      const st = [i], seen = new Set([i]);
-      while (st.length) { const c = st.pop(); paintCell(c); const r = Math.floor(c / n), q = c % n; [[r - 1, q], [r + 1, q], [r, q - 1], [r, q + 1]].forEach(([a, b]) => { if (a < 0 || b < 0 || a >= n || b >= n) return; const j = a * n + b; if (!seen.has(j) && cellsArr[j] === cur && !filled[j]) { seen.add(j); st.push(j); } }); }
-      sfx('right', 1.2);
-    } else { paintCell(i); sfx('tap', 1 + Math.random() * .3); }
+    const st = [i], seen = new Set([i]);
+    while (st.length) { const c = st.pop(); paintCell(c); const r = Math.floor(c / n), q = c % n; [[r - 1, q], [r + 1, q], [r, q - 1], [r, q + 1]].forEach(([a, b]) => { if (a < 0 || b < 0 || a >= n || b >= n) return; const j = a * n + b; if (!seen.has(j) && cellsArr[j] === cur && !filled[j]) { seen.add(j); st.push(j); } }); }
+    sfx(seen.size > 3 ? 'right' : 'tap', 1 + Math.random() * .2);
     counts(); save();
+    if (!cellsArr.some((ch, j) => ch === cur && !filled[j])) { const nk = keys.find(k => cellsArr.some((ch, j) => ch === k && !filled[j])); if (nk) setTimeout(() => choose(nk), 250); }
     if (cellsArr.every((ch, j) => ch === '.' || filled[j])) done();
   }
   function done(){
@@ -637,14 +636,12 @@ function paintPic(idx){
     const nextI = PICS.findIndex((q, j) => j !== idx && !(store.paintDone2 || {})[q.k]);
     setTimeout(() => { app.querySelector('.fun').insertAdjacentHTML('beforeend', `${confetti()}<div class="overlay"><div class="endbox">${thumb(p, true, 8)}<h2>${p.name}: готово!</h2><p>Красота 💗 Раскрашено картинок: ${Object.keys(store.paintDone2).length} из ${PICS.length}</p><div class="endbtns">${nextI >= 0 ? `<button class="dbtn" id="pnext">Следующая картинка</button>` : ''}<a class="dbtn ghost" href="#/games">Другие игры</a></div></div></div>`); const nb2 = $('#pnext'); if (nb2) nb2.onclick = () => paintPic(nextI); }, 500);
   }
-  document.querySelector('.pmodes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.m; document.querySelectorAll('.pmodes button').forEach(x => x.classList.toggle('on', x === b)); sc.classList.toggle('moving', mode === 'move'); });
-  $('#pzm').onclick = () => { zoom = zoom === 1 ? 2 : zoom === 2 ? 3 : 1; $('#pzm').textContent = zoom === 3 ? '🔍 Обычный' : '🔍 Крупнее'; fit(); if (zoom > 1 && mode !== 'move') toast('✋', 'Чтобы двигать картинку', 'Нажми «Двигать», а потом снова «Кисть»'); };
   $('#pp').addEventListener('click', e => { const b = e.target.closest('button'); b && choose(b.dataset.k); });
-  grid.addEventListener('pointerdown', e => { if (mode === 'move') return; painting = mode === 'brush'; fill(e.target.closest('i')); });
+  grid.addEventListener('pointerdown', e => { e.preventDefault(); painting = true; last = -1; fill(e.target.closest('i')); });
   const mv = e => { if (!painting) return; const el = document.elementFromPoint(e.clientX, e.clientY); if (el && grid.contains(el)) fill(el.closest('i')); };
-  const up = () => { painting = false; };
-  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
-  onStop(() => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); });
+  const up = () => { painting = false; last = -1; };
+  window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  onStop(() => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); });
   choose(keys.find(k => cellsArr.some((ch, i) => ch === k && !filled[i])) || keys[0]); counts();
 }
 

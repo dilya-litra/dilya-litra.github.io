@@ -201,7 +201,6 @@ function renderPlan(dk){
 
     <div class="ptl">${rows || `<div class="pempty">${MASCOT('sleep')}<p>На этот день пока ничего нет</p></div>`}</div>
 
-    ${list.length ? `<div class="card pexport"><div><h3>📲 Весь день в календарь телефона</h3><p class="muted">Скачается файл со всеми делами, напоминание за 10 минут до каждого. Пригодится, если хочешь напоминания, даже когда сайт закрыт.</p></div><button class="dbtn ghost" data-ics>Добавить</button></div>` : ''}
 
     <div class="sec-title"><h2>Быстрый фокус</h2><span class="script">без плана</span></div>
     <div class="pquick">${[25, 45, 60, 90].map(m => `<button data-q="${m}"><b>${m}</b><span>минут</span></button>`).join('')}</div>
