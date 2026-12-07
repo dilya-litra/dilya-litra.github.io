@@ -169,6 +169,7 @@ const LWEEK = {}; SCHEDULE.forEach((w, wi) => w.forEach(([n]) => { const id = RE
 const STREAMS = (typeof CONFIG !== 'undefined' && CONFIG.streams) || {};
 const SLIST = ['2', '3', '4'];
 const CLS = ['10 класс', '11 класс', 'Окончила'];
+const ZACH_OPEN = new Date('2026-12-11T00:00:00+05:00').getTime(); // запись на зачет открывается с этого момента
 const ZACH_URL = 'https://script.google.com/macros/s/AKfycbzLqe1X0R_-HVOpfGXYtXL0RO_Ud72e9HEYinHrGpMErdZ1uJ0V8pq0UCZiXoYfmgS9/exec';
 const WD = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 
@@ -370,7 +371,7 @@ V.zach = () => {
   ${ids.length ? `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:26px">📝</span><span style="display:flex;flex-direction:column"><b style="font-size:15px;color:var(--ink)">Повтори перед зачетом</b><span style="font-size:12.5px;color:var(--muted)">тест по каждому произведению недели</span></span></div>
     ${ids.map((id) => `<button class="chip" data-open="${id}" data-kind="test" style="text-align:left;font-size:13px">✅ ${esc(lessonById(id).title)}</button>`).join('')}</div>` : ''}
   <div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:26px">🗓️</span><span style="display:flex;flex-direction:column"><b style="font-size:15px;color:var(--ink)">Запись на время</b><span style="font-size:12.5px;color:var(--muted)">с 13:00 до 18:00, по 12 минут</span></span></div>
-    <a class="dbtn" href="${ZACH_URL}" data-ext="1" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:0">Записаться на зачет</a>
+    ${Date.now() >= ZACH_OPEN ? `<a class="dbtn" href="${ZACH_URL}" data-ext="1" target="_blank" rel="noopener" style="text-transform:none;letter-spacing:0">Записаться на зачет</a>` : `<p class="small" style="margin:0;text-align:left">Запись откроется в пятницу, 11 декабря 💗</p>`}
   </div>
 </div>${bnav('zach')}`;
 };
