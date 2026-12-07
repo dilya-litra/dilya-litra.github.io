@@ -140,7 +140,7 @@ input.inp:focus{outline:none;border-color:#E8A6B0}
 <script>
 /* ============ dilya.litra Mini App: короткая анкета и общий план потока ============ */
 const tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData !== undefined ? Telegram.WebApp : null;
-if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#FBF8F4'); tg.setBackgroundColor && tg.setBackgroundColor('#FBF4EE'); } catch (e) {} }
+if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); tg.setHeaderColor && tg.setHeaderColor('#FBF8F4'); tg.setBackgroundColor && tg.setBackgroundColor('#FBF4EE'); } catch (e) {} }
 const TGUSER = tg && tg.initDataUnsafe && tg.initDataUnsafe.user ? tg.initDataUnsafe.user : null;
 const KEY = 'dilyaTG.v1';
 const M = { wave:'mascot/wave.svg', happy:'mascot/happy.svg', think:'mascot/think.svg', read:'mascot/read.svg', star:'mascot/star.svg', love:'mascot/love.svg', sad:'mascot/sad.svg', idle:'mascot/idle.svg', wow:'mascot/wow.svg' };

@@ -671,6 +671,9 @@ function rec(k){
   return fb[k] ? 'рекорд ⭐ ' + fb[k] : 'ещё не играла';
 }
 
+/* во время игры поле не двигает страницу и не сворачивает мини-приложение */
+document.addEventListener('touchmove', e => { if (e.target.closest && e.target.closest('.pwrap,.fcvwrap,.bb,.btray,.ttable,.dpad,.cing,.bghost')) e.preventDefault(); }, { passive: false });
+
 window.FUN = {
   ENERGY, unlocked, energyLeft, stop, rec,
   again: k => { if (location.hash === '#/games/' + k) gate(k); else location.hash = '#/games/' + k; },
