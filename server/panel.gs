@@ -59,6 +59,7 @@ function doPost(e) {
     if (a === 'hello') return out({ ok: true, role: who.role, name: who.name });
     if (a === 'sync') return out(sync(user, req.data || {}));
     if (a === 'rt') { autoPoints(String(user.id), String(user.first_name || ''), { rt: { [req.week]: [0, req.g, req.m] } }); return out({ ok: true }); }
+    if (a === 'board') return out(board(user));
     if (who.role === 'student') return out({ ok: false, error: 'Нет доступа' });
     if (a === 'panel') return out(panel(who));
     if (a === 'points') return out(addPoints(who, req));
@@ -253,3 +254,23 @@ function curator(q) {
   s.appendRow(['@' + nick, '', String(q.name || '').slice(0, 40), 'curator', String(q.streams || '')]);
   return { ok: true };
 }
+
+/* ---------- рейтинг для учениц: свой поток, баллы за неделю и за всё время, серии ---------- */
+function board(u){
+  const id = String(u.id), st = rows('st');
+  const me = st.find((r) => String(r.tg_id) === id);
+  const stream = me ? String(me['Поток'] || '') : '';
+  const wk = weekStart(), pts = {};
+  rows('pt').forEach((p) => {
+    const k = String(p.tg_id), v = Number(p['Баллы']) || 0;
+    pts[k] = pts[k] || { week: 0, total: 0 };
+    pts[k].total += v; if (fmtDate(p['Дата']) >= wk) pts[k].week += v;
+  });
+  const mask = (n) => { const w = String(n || '').trim().split(/\s+/); return w[0] ? w[0] + (w[1] ? ' ' + w[1][0] + '.' : '') : 'Ученица'; };
+  const list = st.filter((r) => !stream || String(r['Поток'] || '') === stream).map((r) => {
+    const k = String(r.tg_id), p = pts[k] || { week: 0, total: 0 };
+    return { me: k === id, name: mask(r['Имя']), week: p.week, total: p.total, streak: Number(r['Серия']) || 0 };
+  });
+  return { ok: true, stream, list };
+}
+

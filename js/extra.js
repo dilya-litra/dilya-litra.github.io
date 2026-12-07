@@ -449,7 +449,7 @@ function renderRating(){
     <section class="card pagehead">
       ${AVATAR(130, myFrame(), myPose())}
       <div><p class="label">${store.stream ? esc(store.stream) + ' поток' : 'Мой поток'}</p><h1 class="h1">Рейтинг</h1>
-      <p class="lead">Кто больше всех занимается на этой неделе, у кого самая длинная серия и кто набрал больше всего опыта за всё время. Топ-3 недели получают корону и рамку «Королева лиги» 👑</p></div>
+      <p class="lead">Баллы курса твоего потока: за тесты, РТ, пересказы, практики и зачёты. Кто больше всех набрал на этой неделе, у кого самая длинная серия и кто впереди за всё время. Топ-3 недели получают корону и рамку «Королева лиги» 👑</p></div>
     </section>
     <div class="card rate">
       <div class="stream rtabs" role="group">${[['week', 'Лига недели'], ['streak', 'Серии'], ['xp', 'За всё время']].map(([k, t]) => `<button type="button" data-rt="${k}" aria-pressed="${mode === k}">${t}</button>`).join('')}</div>
@@ -459,7 +459,17 @@ function renderRating(){
   app.querySelectorAll('[data-rt]').forEach(b => b.addEventListener('click', () => { renderRating.rt = b.dataset.rt; app.querySelectorAll('[data-rt]').forEach(x => x.setAttribute('aria-pressed', x === b)); sfx('tap'); drawRating(); }));
   loadRating();
 }
+let RATING_PTS = false;
 function loadRating(){
+  const T = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData ? Telegram.WebApp : null;
+  if (T && CONFIG.panel) {
+    if (RATING) drawRating();
+    fetch(CONFIG.panel, { method: 'POST', body: JSON.stringify({ action: 'board', init: T.initData }) }).then(r => r.json()).then(r => {
+      if (r && r.ok) { RATING_PTS = true; RATING = (r.list || []).map(x => ({ name: x.name, me: x.me, weekXp: x.week, xp: x.total, streak: x.streak })); }
+      drawRating();
+    }).catch(() => drawRating());
+    return;
+  }
   if (!(CONFIG.api && store.code)) { RATING = null; drawRating(); return; }
   if (RATING) drawRating();
   api({ action: 'board', code: store.code }).then(r => { if (r.ok) { RATING = r.list || []; drawRating(); } }).catch(() => drawRating());
@@ -469,17 +479,17 @@ function drawRating(){
   const mode = renderRating.rt || 'week';
   const me = { name: firstName() || 'Это ты', me: true, weekXp: weekXp(), streak: streak(), best: store.best || 0, xp: xpTotal(), frame: myFrame(), pose: myPose() };
   if (!RATING) {
-    box.innerHTML = `<div class="myplace"><span class="num">?</span><div><b>Рейтинг откроется, когда включим личные кабинеты</b><span>Тогда здесь будет видно, на каком ты месте в своём потоке, и кто рядом</span></div></div>
+    box.innerHTML = `<div class="myplace"><span class="num">?</span><div><b>Рейтинг видно, когда заходишь через бота</b><span>Открой @dilya_litra_bot → «Курс dilya.litra», и здесь появятся девочки твоего потока</span></div></div>
       <div class="rlist"><div class="rrow mine"><span class="rp">1</span>${AVATAR(44, me.frame, me.pose)}<span class="rn">${esc(me.name)}${firstName() ? ' (ты)' : ''}</span><span class="rv">${valTxt(me, mode)}</span></div></div>`;
     return;
   }
-  const list = RATING.map(x => x.me ? Object.assign({}, x, me, { name: x.name }) : x);
+  const list = RATING_PTS ? RATING.map(x => x.me ? Object.assign({}, x, { frame: me.frame, pose: me.pose }) : x) : RATING.map(x => x.me ? Object.assign({}, x, me, { name: x.name }) : x);
   if (!list.some(x => x.me)) list.push(me);
   const key = mode === 'week' ? 'weekXp' : mode === 'streak' ? 'streak' : 'xp';
   list.sort((a, b) => (b[key] || 0) - (a[key] || 0) || (b.best || 0) - (a.best || 0));
   const mi = list.findIndex(x => x.me), place = mi + 1, n = list.length;
   const ahead = mi > 0 ? list[mi - 1] : null, gap = ahead ? (ahead[key] || 0) - (list[mi][key] || 0) : 0;
-  const unit = mode === 'streak' ? plural(gap + 1, 'день', 'дня', 'дней') : 'XP';
+  const unit = mode === 'streak' ? plural(gap + 1, 'день', 'дня', 'дней') : RATING_PTS ? plural(gap + 1, 'балл', 'балла', 'баллов') : 'XP';
   const sub = place === 1 ? (n > 1 ? 'Ты на первом месте! Держи корону 👑' : 'Пока ты одна в рейтинге')
     : `До ${place - 1} места: ${mode === 'streak' ? (gap + 1) + ' ' + unit + ' подряд' : (gap + 1) + ' ' + unit}. Ты сможешь!`;
   const row = (x, i) => `<div class="rrow${x.me ? ' mine' : ''}${i < 3 ? ' top' : ''}"><span class="rp">${i + 1}</span>${AVATAR(44, x.frame, x.pose)}<span class="rn">${esc(x.name)}${x.me ? ' (ты)' : ''}</span><span class="rv">${valTxt(x, mode)}</span></div>`;
@@ -487,7 +497,7 @@ function drawRating(){
   if (mi >= 10) rows += '<div class="rgap">· · ·</div>' + row(list[mi], mi);
   box.innerHTML = `<div class="myplace"><span class="num">${place}</span><div><b>${place} место из ${n}</b><span>${esc(sub)}</span></div></div><div class="rlist">${rows}</div>`;
 }
-function valTxt(x, mode){ return mode === 'week' ? (x.weekXp || 0) + ' XP' : mode === 'streak' ? '🔥 ' + (x.streak || 0) : '⚡ ' + (x.xp || 0); }
+function valTxt(x, mode){ if (RATING_PTS && mode !== 'streak') return '🏆 ' + ((mode === 'week' ? x.weekXp : x.xp) || 0); return mode === 'week' ? (x.weekXp || 0) + ' XP' : mode === 'streak' ? '🔥 ' + (x.streak || 0) : '⚡ ' + (x.xp || 0); }
 function avItems(t){
   if (t === 'f') return FRAMES.map(f => { const ok = frameOwned(f.k), on = myFrame() === f.k; return `<button class="avit${on ? ' on' : ''}${ok ? '' : ' lock'}" data-av="f:${f.k}" ${ok ? '' : 'disabled'}>${AVATAR(96, f.k, myPose())}<b>${esc(f.name)}</b>${ok ? '' : `<small>🔒 ${esc(f.cond)} или в сундучке</small>`}</button>`; }).join('');
   if (t === 'p') return POSES.map(p => { const ok = poseOwned(p.k), on = myPose() === p.k; return `<button class="avit${on ? ' on' : ''}${ok ? '' : ' lock'}" data-av="p:${p.k}" ${ok ? '' : 'disabled'}><span class="avpose"><img src="mascot/${p.k}.svg" alt=""></span><b>${esc(p.name)}</b>${ok ? '' : '<small>🔒 в сундучке</small>'}</button>`; }).join('');
