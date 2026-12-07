@@ -574,7 +574,17 @@ function renderLesson(id, tab){
   </div>`;
   {
     document.getElementById('read').addEventListener('click', () => { prog(L.id).notes = true; save(); sfx('right'); location.hash = '#/lesson/' + L.id + '/test'; });
-    document.getElementById('print').addEventListener('click', () => { const a = document.createElement('a'); a.href = 'pdf/' + L.id + '.pdf'; a.download = 'dilya.litra ' + L.title.replace(/[«»:"/\\?*|<>]/g, '') + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); });
+    document.getElementById('print').addEventListener('click', () => {
+      const name = 'dilya.litra ' + L.title.replace(/[«»:"/\\?*|<>]/g, '') + '.pdf';
+      const url = new URL('pdf/' + L.id + '.pdf', location.href).href;
+      const T = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData ? Telegram.WebApp : null;
+      if (T) {
+        /* внутри Телеграма обычная ссылка на скачивание ломается (особенно на компьютере), поэтому через сам Телеграм */
+        try { if (T.downloadFile && T.isVersionAtLeast && T.isVersionAtLeast('8.0')) { T.downloadFile({ url, file_name: name }); return; } } catch (e) {}
+        try { T.openLink(url); return; } catch (e) {}
+      }
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    });
   }
 }
 function figs(list){
