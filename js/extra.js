@@ -449,7 +449,7 @@ function renderRating(){
     <section class="card pagehead">
       ${AVATAR(130, myFrame(), myPose())}
       <div><p class="label">${store.stream ? esc(store.stream) + ' поток' : 'Мой поток'}</p><h1 class="h1">Рейтинг</h1>
-      <p class="lead">Баллы курса твоего потока: за тесты, РТ, пересказы, практики и зачёты. Кто больше всех набрал на этой неделе, у кого самая длинная серия и кто впереди за всё время. Топ-3 недели получают корону и рамку «Королева лиги» 👑</p></div>
+      <p class="lead">Баллы курса твоего потока: за тесты, РТ, пересказы, практики и зачёты. Кто больше всех набрал на этой неделе, у кого самая длинная серия и кто впереди за всё время. Топ-3 недели получают корону и рамку «Королева лиги» 👑</p><a class="btn btn-light" href="#/shop" style="margin-top:10px">🛍️ Магазин за опыт</a></div>
     </section>
     <div class="card rate">
       <div class="stream rtabs" role="group">${[['week', 'Лига недели'], ['streak', 'Серии'], ['xp', 'За всё время']].map(([k, t]) => `<button type="button" data-rt="${k}" aria-pressed="${mode === k}">${t}</button>`).join('')}</div>
@@ -517,7 +517,7 @@ function renderMe(){
         <div><b>🔥 ${st.streak}</b><span>серия</span></div>
         <div><b>🏅 ${store.best || 0}</b><span>рекорд серии</span></div>
         <div><b>❄️ ${store.freezes || 0}</b><span>заморозки</span></div>
-        <div><b>⚡ ${xp}</b><span>опыт</span></div>
+        <a href="#/shop" style="color:inherit;text-decoration:none"><b>⚡ ${xpBalance()}</b><span>опыт · магазин 🛍️</span></a>
         <div><b>📚 ${st.done}</b><span>уроков</span></div>
         <div><b>🎯 ${st.max ? Math.round(st.got / st.max * 100) : 0}%</b><span>средний балл</span></div>
       </div>
@@ -577,6 +577,46 @@ function setPathBg(on){
   document.body.classList.toggle('pathpage', !!on);
   const k = store.pathbg; if (on && k && bgOwned(k)) document.body.classList.add('bg-' + k);
 }
+
+/* ---------- магазин за опыт ---------- */
+function xpFocus(){ return Object.values(store.fxp || {}).reduce((a, b) => a + (+b || 0), 0); }
+function xpHonest(){ return Math.max(0, xpTotal() - xpFocus()); }
+function xpBalance(){ return Math.max(0, xpTotal() - (store.spent || 0)); }
+const XP_STEP = 500, XP_STEP_PTS = 10;
+function shopItems(){
+  const items = [
+    { id: 'freeze', e: '❄️', n: 'Заморозка серии', d: 'Если пропустишь день, серия не сгорит. Можно держать до 3', price: 150, ok: () => (store.freezes || 0) < 3, why: 'Уже 3 заморозки', buy: () => { store.freezes = (store.freezes || 0) + 1; } },
+    { id: 'heart', e: '❤️', n: 'Запасное сердечко', d: 'Спасёт тест, когда закончатся сердечки. Можно держать до 3', price: 100, ok: () => (store.spare || 0) < 3, why: 'Уже 3 сердечка', buy: () => { store.spare = (store.spare || 0) + 1; } },
+    { id: 'x2', e: '⚡', n: 'Двойной опыт на 30 минут', d: 'Весь опыт за уроки и тесты удваивается', price: 200, ok: () => !boostOn(), why: 'Уже включён', buy: () => { store.boost = Date.now() + 30 * 60e3; } }
+  ];
+  FRAMES.filter(f => f.k !== 'royal' && f.k !== 'straw' && !frameOwned(f.k)).forEach(f => items.push({ id: 'f:' + f.k, e: '🖼️', av: AVATAR(56, f.k, myPose()), n: 'Рамка «' + f.name + '»', d: 'Сразу, без условия «' + f.cond + '»', price: 300, ok: () => !frameOwned(f.k), why: 'Уже есть', buy: () => { store.ownF = Object.assign({}, store.ownF, { [f.k]: 1 }); } }));
+  POSES.filter(x => !poseOwned(x.k)).forEach(x => items.push({ id: 'p:' + x.k, e: '🐱', img: 'mascot/' + x.k + '.svg', n: 'Диля: ' + x.name, d: 'Новая поза для аватарки', price: 250, ok: () => !poseOwned(x.k), why: 'Уже есть', buy: () => { store.ownP = Object.assign({}, store.ownP, { [x.k]: 1 }); } }));
+  BGS.filter(b => b.k && !bgOwned(b.k)).forEach(b => items.push({ id: 'b:' + b.k, e: '🌄', n: 'Фон тропинки «' + b.name + '»', d: 'Новый фон для пути', price: 200, ok: () => !bgOwned(b.k), why: 'Уже есть', buy: () => { store.ownB = Object.assign({}, store.ownB, { [b.k]: 1 }); } }));
+  return items;
+}
+function renderShop(){
+  const bal = xpBalance(), hx = xpHonest(), got = Math.floor(hx / XP_STEP), next = (got + 1) * XP_STEP;
+  app.innerHTML = `
+  <div class="wrap page">
+    <section class="card pagehead">
+      ${MASCOT('happy')}
+      <div><p class="label">Магазин Дили</p><h1 class="h1">Твой опыт: ⚡ ${bal}</h1>
+      <p class="lead">Опыт можно тратить на полезные штучки 💗 А ещё каждые <b>${XP_STEP} XP</b> за уроки и тесты превращаются в <b>+${XP_STEP_PTS} баллов курса</b> в рейтинг. Покупки баллы не отнимают.</p>
+      <div class="xpbar"><i style="width:${Math.round((hx % XP_STEP) / XP_STEP * 100)}%"></i></div>
+      <p class="muted" style="margin:6px 0 0">До следующих +${XP_STEP_PTS} баллов: ${next - hx} XP. Уже получено баллов за опыт: ${got * XP_STEP_PTS}</p></div>
+    </section>
+    <div class="shop">${shopItems().map(it => { const can = it.ok(), money = bal >= it.price; return `<div class="card shopit${can && money ? '' : ' off'}">
+      <span class="se">${it.av || (it.img ? `<img src="${it.img}" alt="">` : it.e)}</span>
+      <div><h3>${esc(it.n)}</h3><p class="muted">${esc(it.d)}</p></div>
+      <button class="btn ${can && money ? 'btn-dark' : 'btn-light'}" data-buy="${esc(it.id)}" ${can && money ? '' : 'disabled'}>${!can ? esc(it.why) : '⚡ ' + it.price}</button></div>`; }).join('')}</div>
+    <p class="muted" style="text-align:center;margin-top:16px">Опыт за фокус в планере тратить можно, а в баллы курса идёт только опыт за уроки, тесты и задания 🌸</p>
+  </div>`;
+  app.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => {
+    const it = shopItems().find(x => x.id === b.dataset.buy); if (!it || !it.ok() || xpBalance() < it.price) return;
+    store.spent = (store.spent || 0) + it.price; it.buy(); save(); sfx('chest');
+    toast(it.e, 'Куплено: ' + it.n, 'Осталось опыта: ⚡ ' + xpBalance()); renderShop();
+  }));
+}
 function setNav(h){
   const cur = ['review', 'mock', 'games', 'me', 'map', 'rating', 'plan'].includes(h) ? h : 'home';
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === cur));
@@ -599,6 +639,7 @@ function route(){
   else if (h[0] === 'games') { if (h[1]) { startGame(h[1]); window.scrollTo(0, 0); return; } renderGames(); }
   else if (h[0] === 'me') renderMe();
   else if (h[0] === 'rating') renderRating();
+  else if (h[0] === 'shop') renderShop();
   else if (h[0] === 'plan') renderPlan(h[1]);
   else { setPathBg(true); renderHome(); return; }
   window.scrollTo(0, 0);

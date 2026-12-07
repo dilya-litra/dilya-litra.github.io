@@ -608,3 +608,15 @@ body.race-on .chatfab,body.race-on .fmini{display:none!important}
 [data-theme="dark"] .bb i,[data-theme="dark"] .bslot,[data-theme="dark"] .cing button,[data-theme="dark"] .ppick button{background:#3a2a2d}
 .chsay[hidden]{display:none}
 html:has(body.duo-test),body.duo-test{overscroll-behavior:none}
+
+/* магазин за опыт */
+.shop{display:grid;gap:10px;margin-top:14px}
+.shopit{display:grid;grid-template-columns:60px 1fr auto;gap:12px;align-items:center;padding:14px}
+.shopit .se{width:56px;height:56px;display:grid;place-items:center;font-size:34px;background:var(--cream);border-radius:16px;overflow:hidden}
+.shopit .se img{width:52px;height:52px;object-fit:contain}
+.shopit h3{margin:0 0 2px;font-size:16px}
+.shopit p{margin:0;font-size:13px}
+.shopit .btn{white-space:nowrap;padding:10px 14px;font-size:14px}
+.shopit.off{opacity:.65}
+.xpbar{height:10px;background:var(--cream);border-radius:99px;overflow:hidden;margin-top:12px}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,#F2C14E,#E07A8F);border-radius:99px}

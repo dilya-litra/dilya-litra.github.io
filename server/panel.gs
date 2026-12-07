@@ -148,6 +148,7 @@ function sync(u, d) {
   if (row) s.getRange(row._row, 1, 1, vals.length).setValues([vals]);
   else s.appendRow(vals);
   autoPoints(id, vals[1], d);
+  xpPoints(id, vals[1], d);
   const mine = rows('pt').filter((p) => String(p.tg_id) === id);
   const wk = weekStart();
   return { ok: true, role: 'student', week: mine.filter((p) => fmtDate(p['Дата']) >= wk).reduce((a, p) => a + Number(p['Баллы'] || 0), 0), total: mine.reduce((a, p) => a + Number(p['Баллы'] || 0), 0) };
@@ -290,3 +291,18 @@ function sendPdf(u, id, name) {
   let j = {}; try { j = JSON.parse(r.getContentText()); } catch (x) {}
   return j.ok ? { ok: true } : { ok: false, error: j.description || 'telegram' };
 }
+
+/* ---------- опыт в баллы: каждые 500 XP за уроки и тесты = +10 баллов курса (один раз за каждый шаг) ---------- */
+function xpPoints(id, name, d) {
+  const n = Math.min(200, Math.floor((Number(d.hxp) || 0) / 500));
+  if (!n) return;
+  const s = sheet('pt');
+  const have = new Set(s.getRange(1, 1, Math.max(1, s.getLastRow()), 1).getValues().map((r) => String(r[0])));
+  const add = [], at = now();
+  for (let k = 1; k <= n; k++) {
+    const key = 'auto-x-' + id + '-' + k;
+    if (!have.has(key)) add.push([key, at.slice(0, 10), id, name, 'Опыт', 10, '', 'За ' + (k * 500) + ' XP', 'авто', at, 'auto']);
+  }
+  if (add.length) s.getRange(s.getLastRow() + 1, 1, add.length, add[0].length).setValues(add);
+}
+

@@ -250,7 +250,7 @@ function stats(){
     mist: mistakes().length, fixed: store.fixed || 0, mock: (store.mocks || []).slice(-1).map(m => m.score)[0] || '', frame: myFrame(), pose: myPose()
   };
 }
-const SYNC = ['lessons', 'days', 'best', 'bonus', 'freezes', 'frozen', 'fzAt', 'mist', 'fixed', 'badges', 'owned', 'outfit', 'mocks', 'games', 'chests', 'spare', 'xpLog', 'gxp', 'perf', 'kindN', 'gameRight', 'ownF', 'ownP', 'ownB', 'frame', 'pose', 'pathbg', 'boost', 'top3', 'plan', 'focus', 'fxp'];
+const SYNC = ['lessons', 'days', 'best', 'bonus', 'freezes', 'frozen', 'fzAt', 'mist', 'fixed', 'badges', 'owned', 'outfit', 'mocks', 'games', 'chests', 'spare', 'xpLog', 'gxp', 'perf', 'kindN', 'gameRight', 'ownF', 'ownP', 'ownB', 'frame', 'pose', 'pathbg', 'boost', 'top3', 'plan', 'focus', 'fxp', 'spent'];
 let pushTimer = null;
 function push(){
   if (!CONFIG.api || !store.code) return;
