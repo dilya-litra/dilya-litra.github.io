@@ -51,6 +51,7 @@ function doPost(e) {
   try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ ok: false, error: 'bad json' }); }
   const user = checkInit(req.init);
   if (!user) return out({ ok: false, error: 'Открой через бота @dilya_litra_bot' });
+  if (req.action === 'pdf') return out(sendPdf(user, req.id, req.name));
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);
@@ -274,3 +275,18 @@ function board(u){
   return { ok: true, stream, list };
 }
 
+/* ---------- конспект в PDF: бот присылает файл ученице в чат ---------- */
+function sendPdf(u, id, name) {
+  id = String(id || '');
+  if (!/^[a-z0-9_-]+$/i.test(id)) return { ok: false, error: 'bad id' };
+  const token = PropertiesService.getScriptProperties().getProperty('BOT_TOKEN');
+  const r0 = UrlFetchApp.fetch('https://dilya-litra.github.io/pdf/' + id + '.pdf', { muteHttpExceptions: true });
+  if (r0.getResponseCode() !== 200) return { ok: false, error: 'нет файла' };
+  const fname = String(name || ('dilya.litra ' + id + '.pdf')).replace(/[\\/:*?"<>|]/g, '').slice(0, 120);
+  const r = UrlFetchApp.fetch('https://api.telegram.org/bot' + token + '/sendDocument', {
+    method: 'post', muteHttpExceptions: true,
+    payload: { chat_id: String(u.id), caption: 'Твой конспект 💗 Нажми на файл, чтобы открыть или сохранить', document: r0.getBlob().setName(fname).setContentType('application/pdf') }
+  });
+  let j = {}; try { j = JSON.parse(r.getContentText()); } catch (x) {}
+  return j.ok ? { ok: true } : { ok: false, error: j.description || 'telegram' };
+}

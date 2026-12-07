@@ -577,11 +577,18 @@ function renderLesson(id, tab){
     document.getElementById('print').addEventListener('click', () => {
       const name = 'dilya.litra ' + L.title.replace(/[«»:"/\\?*|<>]/g, '') + '.pdf';
       const url = new URL('pdf/' + L.id + '.pdf', location.href).href;
-      const T = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData ? Telegram.WebApp : null;
+      /* конспект открыт внутри мини-приложения (во фрейме), поэтому берём Телеграм у главного окна */
+      let T = null, P = window;
+      try { P = window.parent && window.parent !== window && window.parent.Telegram ? window.parent : window; const W = P.Telegram && P.Telegram.WebApp; if (W && W.initData) T = W; } catch (e) { P = window; }
       if (T) {
-        /* внутри Телеграма обычная ссылка на скачивание ломается (особенно на компьютере), поэтому через сам Телеграм */
-        /* скачивание внутри Телеграма работает не везде, поэтому открываем PDF в браузере телефона: там его можно сохранить */
-        try { T.openLink(url, { try_instant_view: false }); toast('📄', 'Конспект открывается в браузере', 'Там нажми «Поделиться», потом «Сохранить в Файлы» или «Печать»'); return; } catch (e) {}
+        const inBrowser = () => { try { T.openLink(url, { try_instant_view: false }); toast('📄', 'Конспект открывается в браузере', 'Там его можно сохранить или распечатать'); } catch (e) { location.href = url; } };
+        if (!CONFIG.panel) { inBrowser(); return; }
+        toast('📄', 'Отправляю конспект…', 'Он придёт тебе в чат с ботом');
+        fetch(CONFIG.panel, { method: 'POST', body: JSON.stringify({ action: 'pdf', id: L.id, name, init: T.initData }) })
+          .then((r) => r.json())
+          .then((r) => { if (r && r.ok) { toast('💗', 'Конспект в чате с ботом', 'Закрой приложение и нажми на файл в чате'); } else inBrowser(); })
+          .catch(inBrowser);
+        return;
       }
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     });
