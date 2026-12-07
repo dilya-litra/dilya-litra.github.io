@@ -607,7 +607,7 @@ function paintPic(idx){
   shell('🎨 ' + p.name, `<div class="pwrap" id="psc"><div class="pgrid" id="pg" style="--n:${n}">${cellsArr.map((ch, i) => ch === '.' ? '<i class="bgc"></i>' : `<i data-i="${i}" data-k="${ch}"${filled[i] ? ` class="f" style="background:${p.pal[ch]}"` : ''}><span>${keys.indexOf(ch) + 1}</span></i>`).join('')}</div></div>
     <div class="pprog"><i id="ppr"></i></div>
     <div class="ppal" id="pp">${keys.map((k, i) => `<button data-k="${k}" style="--c:${p.pal[k]}"><b>${i + 1}</b><small id="pl${k}"></small></button>`).join('')}</div>
-    <p class="funhint">Выбери цвет снизу и нажми на клеточку с таким же номером: закрасится весь кусочек сразу. Можно водить пальцем 🖌️</p>`, `<a class="chip" href="#/games/paint" onclick="FUN.again('paint');return false">Картинки</a>`);
+    <p class="funhint">Выбери цвет снизу и закрашивай клеточки с таким же номером. Можно нажимать по одной или водить пальцем 🖌️</p>`, `<a class="chip" href="#/games/paint" onclick="FUN.again('paint');return false">Картинки</a>`);
   const grid = $('#pg'), sc = $('#psc'), els = [...grid.querySelectorAll('i')];
   const fit = () => { const cs = Math.floor((sc.clientWidth - 10) / n); grid.style.setProperty('--cs', cs + 'px'); grid.style.setProperty('--fs', Math.max(7, cs * .55) + 'px'); };
   fit(); window.addEventListener('resize', fit); onStop(() => window.removeEventListener('resize', fit));
@@ -623,9 +623,8 @@ function paintPic(idx){
     const i = +el.dataset.i; if (i === last) return; last = i;
     if (el.classList.contains('f')) return;
     if (el.dataset.k !== cur) { el.classList.add('wr'); setTimeout(() => el.classList.remove('wr'), 250); return; }
-    const st = [i], seen = new Set([i]);
-    while (st.length) { const c = st.pop(); paintCell(c); const r = Math.floor(c / n), q = c % n; [[r - 1, q], [r + 1, q], [r, q - 1], [r, q + 1]].forEach(([a, b]) => { if (a < 0 || b < 0 || a >= n || b >= n) return; const j = a * n + b; if (!seen.has(j) && cellsArr[j] === cur && !filled[j]) { seen.add(j); st.push(j); } }); }
-    sfx(seen.size > 3 ? 'right' : 'tap', 1 + Math.random() * .2);
+    paintCell(i);
+    sfx('tap', 1 + Math.random() * .3);
     counts(); save();
     if (!cellsArr.some((ch, j) => ch === cur && !filled[j])) { const nk = keys.find(k => cellsArr.some((ch, j) => ch === k && !filled[j])); if (nk) setTimeout(() => choose(nk), 250); }
     if (cellsArr.every((ch, j) => ch === '.' || filled[j])) done();
