@@ -70,7 +70,6 @@ function checkStarts(){
     const s = toMin(b.s); if (nm >= s && nm - s < 2) { NOTIFIED[k] = 1; toast('⏰', 'Пора: ' + b.t, b.s + '–' + b.e + ' · ' + fmtDur(durMin(b)) + '. Включить фокус?'); sfx('chest'); sysNotify('⏰ Пора: ' + b.t, b.s + '–' + b.e); }
   });
 }
-setInterval(checkStarts, 30000);
 
 /* ---------- экран планера ---------- */
 let PDAY = '';
@@ -190,7 +189,7 @@ function renderPlan(dk){
     </div>
 
     ${store.planHelp ? '' : `<div class="card phelp"><button class="px" data-hidehelp aria-label="Скрыть">×</button><h3>Как это работает</h3>
-      <p class="muted">1. Запиши дело: что, со скольки и до скольки, и подзадачи.<br>2. Когда начинается дело, сайт напомнит звуком и всплывашкой.<br>3. Когда пора, жми <b>▶ Фокус</b>. За каждые 5 минут фокуса +1 XP (до ${FOCUS_XP_DAY} в день).</p></div>`}
+      <p class="muted">1. Запиши дело: что, со скольки и до скольки, и подзадачи.<br>2. Когда пора, жми <b>▶ Фокус</b>. За каждые 5 минут фокуса +1 XP (до ${FOCUS_XP_DAY} в день).</p></div>`}
 
     <div class="ptpl">
       <button class="dbtn" data-new>+ Новое дело</button>
@@ -274,7 +273,7 @@ function editBlock(b, pre){
     const subs = ov.querySelector('#pe_sub').value.split('\n').map(x => x.trim()).filter(Boolean).map(x => ({ t: x, d: (old.find(o => o.t === x) || {}).d || 0 }));
     Object.assign(b, { t, s, e, c: col, subs });
     if (isNew) dayPlan(PDAY).push(b);
-    planSave(); close(); sfx('right'); askNotify();
+    planSave(); close(); sfx('right');
     renderPlan();
   });
 }
@@ -293,7 +292,7 @@ function startFocus(title, minutes, bid, dk){
   if (FT) { if (!confirm('Уже идёт фокус «' + FT.title + '». Завершить его и начать новый?')) { openFocus(); return; } finishFocus(false, true); }
   minutes = Math.max(1, Math.round(minutes));
   FT = { title, bid, dk, total: minutes * 60000, end: Date.now() + minutes * 60000, paused: false, started: Date.now() };
-  ftSave(); askNotify(); sfx('tap'); openFocus();
+  ftSave(); sfx('tap'); openFocus();
 }
 function ringSvg(){
   return `<svg class="fring" viewBox="0 0 280 280" aria-hidden="true">
@@ -401,4 +400,4 @@ function startRain(){
 function stopRain(){ if (!rain) return; try { const r = rain; r.g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + 0.6); setTimeout(() => r.src.stop(), 700); } catch (e) {} rain = null; }
 
 /* если фокус шёл до перезагрузки страницы */
-setTimeout(() => { if (FT) { if (ftLeft() <= 0 && !FT.paused) finishFocus(true); else showMini(); } checkStarts(); }, 800);
+setTimeout(() => { if (FT) { if (ftLeft() <= 0 && !FT.paused) finishFocus(true); else showMini(); } }, 800);
