@@ -580,8 +580,8 @@ function renderLesson(id, tab){
       const T = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData ? Telegram.WebApp : null;
       if (T) {
         /* внутри Телеграма обычная ссылка на скачивание ломается (особенно на компьютере), поэтому через сам Телеграм */
-        try { if (T.downloadFile && T.isVersionAtLeast && T.isVersionAtLeast('8.0')) { T.downloadFile({ url, file_name: name }); return; } } catch (e) {}
-        try { T.openLink(url); return; } catch (e) {}
+        /* скачивание внутри Телеграма работает не везде, поэтому открываем PDF в браузере телефона: там его можно сохранить */
+        try { T.openLink(url, { try_instant_view: false }); toast('📄', 'Конспект открывается в браузере', 'Там нажми «Поделиться», потом «Сохранить в Файлы» или «Печать»'); return; } catch (e) {}
       }
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     });
