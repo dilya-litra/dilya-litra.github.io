@@ -4,12 +4,13 @@
 'use strict';
 
 /* =========================================================
-   ПРОБНЫЙ ЕНТ
+   ПРОБНЫЙ ЕНТ (экран как на настоящем компьютерном ЕНТ)
    1-25 один ответ, 26-30 по тексту, 31-35 соответствие (2 балла),
    36-40 от 1 до 3 ответов (2 балла). Максимум 50.
+   Два вида: «по курсу» (вопросы из уроков) и «варианты» 5-7 класс.
    ========================================================= */
-const MOCK_MIN = 80;
-let M = null;
+const MOCK_MIN = 80, VAR_MIN = 60;
+let M = null, VDATA = null;
 function forecast(){
   const ms = (store.mocks || []).slice(-3); if (!ms.length) return 0;
   const w = ms.map((_, i) => i + 1), sw = w.reduce((a, b) => a + b, 0);
@@ -24,20 +25,59 @@ function mockScore(q, a){
   const err = q.pairs.reduce((s, p, i) => s + (a[i] === p[1] ? 0 : 1), 0);
   return err === 0 ? 2 : err === 1 ? 1 : 0;
 }
+function loadVariants(){
+  if (VDATA) return Promise.resolve(VDATA);
+  return fetch('data/probniki.json?v=1').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => (VDATA = d));
+}
+/* вопрос варианта → формат сайта */
+function varItem(V, q){
+  const type = q.t === 'K' ? 'many' : q.t === 'M' ? 'match' : 'one';
+  const it = { type, text: q.q };
+  if (type === 'match') { it.pairs = q.l.map((x, k) => [x, q.o[q.a[k]]]); it.mopts = q.o; }
+  else { it.opts = q.o; it.right = q.a; }
+  if (q.t === 'C') it.passage = V.p;
+  return { L: null, qi: 0, q: it, w: q.w, th: !/«/.test(q.w) };
+}
+function courseWork(L){
+  if (!L) return '';
+  const a = L.author || '', t = L.title || '';
+  if (!a || /^(Теория литературы|Библия|Былины|Мифология)$/.test(a)) return t;
+  const sur = a.split(/[\s.]+/).filter(Boolean).pop();
+  if (sur && t.includes(sur)) return t;
+  return a + ', ' + (t.includes('«') ? t : '«' + t + '»');
+}
+function vKeyOf(g, v){ return g + '-' + v; }
 function renderMock(){
-  document.body.classList.remove('duo-test');
+  document.body.classList.remove('duo-test', 'ent-on');
   if (store.mockRun && Date.now() < store.mockRun.end) return resumeMock();
   if (store.mockRun) return finishMock(true);
   const ms = store.mocks || [], fc = forecast();
   const cw = curWeek(), passed = READY_ORDER.filter(x => x.week <= cw).length;
+  const vd = store.vdone || {};
+  let selG = store.vLastG || '5';
   app.innerHTML = `
   <div class="wrap page">
     <section class="card pagehead">
       ${MASCOT('wave')}
       <div><p class="label">Тренировка перед экзаменом</p><h1 class="h1">Пробный ЕНТ</h1>
-      <p class="lead">40 заданий в формате ЕНТ, таймер ${MOCK_MIN} минут, максимум 50 баллов. Ошибки сами попадут в «Работу над ошибками».</p></div>
+      <p class="lead">40 заданий, экран как на настоящем ЕНТ, максимум 50 баллов. У каждого вопроса написано, из какого он произведения.</p></div>
     </section>
     <div class="revgrid">
+      <div class="card">
+        <p class="label">Пробники по вариантам</p>
+        <p class="muted" style="margin:4px 0 12px">Готовые варианты по школьным книгам · таймер ${VAR_MIN} минут</p>
+        <div class="stream vgr" role="group">${['5', '6', '7'].map(g => `<button type="button" data-g="${g}" aria-pressed="${g === selG}">${g} класс</button>`).join('')}</div>
+        <div class="vvars" id="vvars"></div>
+      </div>
+      <div class="card">
+        <p class="label">Пробник по курсу</p>
+        <p class="muted" style="margin:4px 0 12px">Каждый раз новый вариант из вопросов уроков · таймер ${MOCK_MIN} минут · ошибки попадут в «Работу над ошибками»</p>
+        <div class="stream mscope" role="group">
+          <button type="button" data-s="mine" aria-pressed="true">Что уже прошли (${passed})</button>
+          <button type="button" data-s="all" aria-pressed="false">Весь курс</button>
+        </div>
+        <div style="margin-top:16px"><button class="dbtn" id="mgo">Начать пробник</button></div>
+      </div>
       <div class="card">
         <p class="label">Структура</p>
         <ul class="ent">
@@ -46,12 +86,6 @@ function renderMock(){
           <li><b>31-35</b>на соответствие · 2 балла</li>
           <li><b>36-40</b>от 1 до 3 правильных ответов · 2 балла</li>
         </ul>
-        <p class="label" style="margin-top:18px">Из каких уроков вопросы</p>
-        <div class="stream mscope" role="group">
-          <button type="button" data-s="mine" aria-pressed="true">Что уже прошли (${passed})</button>
-          <button type="button" data-s="all" aria-pressed="false">Весь курс</button>
-        </div>
-        <div style="margin-top:20px"><button class="dbtn" id="mgo">Начать пробник</button></div>
       </div>
       <div class="card">
         <p class="label">Прогноз балла</p>
@@ -61,9 +95,22 @@ function renderMock(){
       </div>
     </div>
   </div>`;
+  const drawVars = () => {
+    document.getElementById('vvars').innerHTML = [1, 2, 3, 4, 5, 6].map(v => { const r = vd[vKeyOf(selG, v)]; return `<button type="button" data-v="${v}"${r != null ? ' class="fin"' : ''}><b>Вариант ${v}</b><small>${r != null ? 'лучший: ' + r + ' из 50' : 'не решён'}</small></button>`; }).join('');
+    app.querySelectorAll('#vvars button').forEach(b => b.addEventListener('click', () => startVariant(selG, +b.dataset.v)));
+  };
+  app.querySelectorAll('.vgr button').forEach(b => b.addEventListener('click', () => { selG = b.dataset.g; store.vLastG = selG; persist(); app.querySelectorAll('.vgr button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawVars(); }));
+  drawVars();
   let scope = 'mine';
   app.querySelectorAll('.mscope button').forEach(b => b.addEventListener('click', () => { scope = b.dataset.s; app.querySelectorAll('.mscope button').forEach(x => x.setAttribute('aria-pressed', x === b)); }));
   document.getElementById('mgo').addEventListener('click', () => buildMock(scope));
+}
+function startVariant(g, v){
+  loader('Открываю вариант ' + v + '…');
+  loadVariants().then(() => {
+    store.mockRun = { start: Date.now(), end: Date.now() + VAR_MIN * 60e3, src: { g, v }, ans: {}, cur: 0, scope: 'v' + vKeyOf(g, v) };
+    persist(); resumeMock();
+  }).catch(loadFail);
 }
 function buildMock(scope){
   const cw = curWeek();
@@ -88,13 +135,25 @@ function buildMock(scope){
     persist(); resumeMock();
   }).catch(loadFail);
 }
-function resumeMock(){
-  const run = store.mockRun, ids = [...new Set(run.qs.map(r => r.id))];
-  const go = () => { M = { run, items: run.qs.map(r => ({ L: LCACHE[r.id], qi: r.qi, q: LCACHE[r.id].questions[r.qi] })) }; document.body.classList.add('duo-test'); drawMock(); tickMock(); };
-  if (ids.every(id => LCACHE[id])) return go();
-  loader('Возвращаю твой пробник…'); loadMany(ids).then(go).catch(loadFail);
+/* собрать вопросы текущего прогона; null, если что-то ещё не загружено */
+function runItems(run){
+  if (run.src) {
+    if (!VDATA) return null;
+    const V = (VDATA[run.src.g] || []).find(x => x.v === run.src.v);
+    return V ? V.qs.map(q => varItem(V, q)) : [];
+  }
+  const ids = [...new Set(run.qs.map(r => r.id))];
+  if (!ids.every(id => LCACHE[id])) return null;
+  return run.qs.map(r => { const L = LCACHE[r.id]; return { L, qi: r.qi, q: L.questions[r.qi], w: courseWork(L), th: L.author === 'Теория литературы' }; });
 }
-function fmtTime(ms){ ms = Math.max(0, ms); const m = Math.floor(ms / 60e3), s = Math.floor(ms % 60e3 / 1e3); return m + ':' + String(s).padStart(2, '0'); }
+function loadRun(run){ return run.src ? loadVariants() : loadMany([...new Set(run.qs.map(r => r.id))]); }
+function resumeMock(){
+  const run = store.mockRun;
+  const go = () => { const items = runItems(run); if (!items || !items.length) return loadFail(); M = { run, items }; document.body.classList.add('duo-test', 'ent-on'); drawMock(); tickMock(); };
+  if (runItems(run)) return go();
+  loader('Возвращаю твой пробник…'); loadRun(run).then(go).catch(loadFail);
+}
+function fmtTime(ms){ ms = Math.max(0, ms); const s = Math.floor(ms / 1e3); return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(x => String(x).padStart(2, '0')).join(':'); }
 function tickMock(){
   clearInterval(tickMock.t);
   tickMock.t = setInterval(() => {
@@ -106,84 +165,120 @@ function tickMock(){
   }, 1000);
 }
 function answered(i){ const a = M.run.ans[i], q = M.items[i].q; return a != null && (q.type === 'match' ? a.filter(Boolean).length === q.pairs.length : a.length > 0); }
+function workLine(w, th){ if (!w) return ''; const isWork = !th; return `<div class="e-work"><span>${isWork ? 'Произведение' : 'Тема'}:</span> ${esc(w)}</div>`; }
+function passageHtml(p){
+  return `<div class="e-pass"><h3>${esc(p.title)}</h3>${p.text.map(l => l.trim() ? `<p>${esc(l)}</p>` : '<div class="gap"></div>').join('')}</div>`;
+}
+const E_ICONS = {
+  user: '<svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="7" r="4.5"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z"/></svg>',
+  sec: '<svg viewBox="0 0 24 24" fill="#fff"><rect x="4" y="3" width="16" height="18" rx="2"/><rect x="7" y="8" width="10" height="1.6" fill="#8ec5ef"/><rect x="7" y="12" width="10" height="1.6" fill="#8ec5ef"/></svg>',
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>'
+};
 function drawMock(){
   const run = M.run, i = run.cur, it = M.items[i], q = it.q, a = run.ans[i];
-  const L = 'АБВГДЕ';
+  const LT = q.type === 'many' ? 'ABCDEF' : 'ABCDEF';
   let body = '';
   if (q.type === 'one' || q.type === 'many') {
-    body = `<div class="mopts">${q.opts.map((o, oi) => `<button class="mopt${a && a.includes(oi) ? ' sel' : ''}" data-o="${oi}"><span class="${q.type === 'many' ? 'chk' : 'rad'}">${L[oi]}</span>${esc(o)}</button>`).join('')}</div>`;
+    body = (q.type === 'many' ? '<div class="e-note">Выберите от 1 до 3 правильных ответов</div>' : '') +
+      q.opts.map((o, oi) => `<button class="e-opt${a && a.includes(oi) ? ' on' : ''}" data-o="${oi}"><span class="e-box"></span><span class="e-lt">${LT[oi]})</span><span>${esc(o)}</span></button>`).join('');
   } else {
-    if (!run.sh) run.sh = {};
-    if (!run.sh[i]) run.sh[i] = mix(q.pairs.map(p => p[1]));
-    body = `<div class="mmatch">${q.pairs.map((p, pi) => `<label class="mrow2"><span>${pi + 1}. ${esc(p[0])}</span><select data-p="${pi}"><option value="">выбери</option>${run.sh[i].map(v => `<option ${a && a[pi] === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`).join('')}</div>`;
+    const list = q.mopts || (run.sh = run.sh || {}, run.sh[i] = run.sh[i] || mix(q.pairs.map(p => p[1])));
+    body = `<table class="e-match"><tbody>${q.pairs.map((p, pi) => `<tr><td><b>${'АБВГД'[pi]})</b> ${esc(p[0])}</td><td><select data-p="${pi}" class="${a && a[pi] ? 'set' : ''}"><option value="">Выберите ответ</option>${list.map((v, vi) => `<option value="${esc(v)}" ${a && a[pi] === v ? 'selected' : ''}>${vi + 1}) ${esc(v)}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table>
+      <div class="e-mlist">${list.map((v, vi) => `<p><b>${vi + 1})</b> ${esc(v)}</p>`).join('')}</div>`;
   }
-  const kinds = ['Выберите один правильный ответ', 'Прочитайте текст и выберите один правильный ответ', 'Установите соответствие', 'Выберите от 1 до 3 правильных ответов'];
-  const showCtx = q.ctx;
-  const done = M.items.filter((_, k) => answered(k)).length;
+  const ctx = q.passage ? passageHtml(q.passage) : q.ctx ? `<div class="e-pass"><p>${esc(q.ctx)}</p></div>` : '';
+  const who = (store.name || (store.stream ? store.stream + ' поток' : 'Пробный ЕНТ'));
+  const title = run.src ? run.src.g + ' класс · Вариант ' + run.src.v : 'Пробник по курсу';
   app.innerHTML = `
-  <div class="mock">
-    <div class="mtop">
-      <div class="mtitle"><b>Русская литература</b><span>пробный ЕНТ · dilya.litra</span></div>
-      <div class="mtimer">⏱ <span id="mtime">${fmtTime(run.end - Date.now())}</span></div>
-      <button class="mfin" id="mfin">Завершить</button>
+  <div class="ent">
+    <div class="e-top"><a class="e-back" href="#/">← На главную</a><span>${esc(title)} · dilya.litra</span></div>
+    <div class="e-bar">
+      <span class="e-burger" aria-hidden="true"></span>
+      <span class="e-name">${esc(who)}</span>
+      <span class="e-timer" id="mtime">${fmtTime(run.end - Date.now())}</span>
+      <button class="e-fin" id="mfin">Завершить тест</button>
     </div>
-    <div class="mgrid">${M.items.map((_, k) => `<button class="${k === i ? 'cur ' : ''}${answered(k) ? 'ans' : ''}" data-go="${k}">${k + 1}</button>`).join('')}</div>
-    <div class="mcard">
-      <p class="mkind">Задание ${i + 1} из 40 · ${kinds[mockSection(i)]} · ${mockPts(q)} ${plural(mockPts(q), 'балл', 'балла', 'баллов')}</p>
-      ${showCtx ? `<div class="dctx">${esc(q.ctx)}</div>` : ''}
-      <h2>${esc(q.text)}</h2>
-      ${body}
-    </div>
-    <div class="mnav">
-      <button class="dbtn ghost" id="mprev" ${i ? '' : 'disabled'}>← Назад</button>
-      <span class="muted">Отвечено ${done} из 40</span>
-      <button class="dbtn" id="mnext">${i < 39 ? 'Далее →' : 'Завершить'}</button>
+    <div class="e-layout">
+      <nav class="e-side">
+        <button type="button" title="${esc(who)}">${E_ICONS.user}<span>Ученик</span></button>
+        <button type="button" id="msec">${E_ICONS.sec}<span>Разделы</span></button>
+        <button type="button" id="mmap">${E_ICONS.map}<span>Карта ответов</span></button>
+      </nav>
+      <div class="e-main">
+        <div class="e-nums" id="mnums">${M.items.map((_, k) => `<button class="${k === i ? 'cur ' : ''}${answered(k) ? 'done' : ''}" data-go="${k}">${k + 1}</button>`).join('')}</div>
+        <div class="e-head">
+          <button class="e-nav" id="mprev" ${i ? '' : 'disabled'}>‹ Назад</button>
+          <span class="e-sec">Раздел: Русская литература</span>
+          <span class="e-qn">Вопрос № ${i + 1}</span>
+          <button class="e-nav" id="mnext">${i < 39 ? 'Далее ›' : 'Завершить'}</button>
+        </div>
+        <div class="e-stage"><div class="e-q">
+          ${workLine(it.w, it.th)}
+          ${ctx}
+          <div class="e-qt">${esc(q.text)}</div>
+          ${body}
+        </div></div>
+      </div>
     </div>
   </div>`;
+  const cur = document.querySelector('#mnums .cur'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
   const setA = v => { run.ans[i] = v; persist(); };
-  app.querySelectorAll('.mopt').forEach(b => b.addEventListener('click', () => {
+  app.querySelectorAll('.e-opt').forEach(b => b.addEventListener('click', () => {
     const oi = +b.dataset.o;
-    if (q.type === 'one') setA([oi]); else { const cur = (run.ans[i] || []).slice(); const k = cur.indexOf(oi); k >= 0 ? cur.splice(k, 1) : cur.push(oi); setA(cur); }
+    if (q.type === 'one') setA([oi]);
+    else { const c = (run.ans[i] || []).slice(); const k = c.indexOf(oi); if (k >= 0) c.splice(k, 1); else if (c.length < 3) c.push(oi); else return toast('☝️', 'Не больше трёх ответов', 'Сними одну галочку, чтобы выбрать другой'); setA(c); }
     sfx('tap'); drawMock();
   }));
-  app.querySelectorAll('.mmatch select').forEach(s => s.addEventListener('change', () => { const cur = (run.ans[i] || q.pairs.map(() => '')).slice(); cur[+s.dataset.p] = s.value; setA(cur); drawMock(); }));
-  app.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { run.cur = +b.dataset.go; persist(); drawMock(); window.scrollTo(0, 0); }));
-  document.getElementById('mprev').addEventListener('click', () => { run.cur--; persist(); drawMock(); window.scrollTo(0, 0); });
-  document.getElementById('mnext').addEventListener('click', () => { if (i < 39) { run.cur++; persist(); drawMock(); window.scrollTo(0, 0); } else confirmFinish(); });
+  app.querySelectorAll('.e-match select').forEach(s => s.addEventListener('change', () => { const c = (run.ans[i] || q.pairs.map(() => '')).slice(); c[+s.dataset.p] = s.value; setA(c); drawMock(); }));
+  const goTo = k => { run.cur = k; persist(); drawMock(); window.scrollTo(0, 0); };
+  app.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => goTo(+b.dataset.go)));
+  document.getElementById('mprev').addEventListener('click', () => goTo(i - 1));
+  document.getElementById('mnext').addEventListener('click', () => { if (i < 39) goTo(i + 1); else confirmFinish(); });
   document.getElementById('mfin').addEventListener('click', confirmFinish);
+  document.getElementById('mmap').addEventListener('click', answerMap);
+  document.getElementById('msec').addEventListener('click', answerMap);
+}
+function answerMap(){
+  const names = ['Один ответ', 'По тексту', 'Соответствие', 'Несколько ответов'];
+  const d = document.createElement('div'); d.className = 'e-modal';
+  d.innerHTML = `<div class="e-dlg"><h2>Карта ответов</h2>${[0, 1, 2, 3].map(s => `<p class="e-mh">${names[s]}</p><div class="e-map">${M.items.map((_, k) => k).filter(k => mockSection(k) === s).map(k => `<button class="${answered(k) ? 'done' : ''}" data-k="${k}">${k + 1}</button>`).join('')}</div>`).join('')}<button class="e-fin wide" data-x>Закрыть</button></div>`;
+  d.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) { M.run.cur = +b.dataset.k; persist(); d.remove(); drawMock(); return; } if (e.target === d || e.target.closest('[data-x]')) d.remove(); });
+  document.body.appendChild(d);
 }
 function confirmFinish(){
   const left = 40 - M.items.filter((_, k) => answered(k)).length;
-  if (confirm(left ? `Осталось без ответа: ${left}. Точно завершить?` : 'Завершить пробник и посмотреть результат?')) finishMock(false);
+  if (confirm(left ? `Осталось без ответа: ${left}. Точно завершить?` : 'Завершить тест и посмотреть результат?')) finishMock(false);
 }
 function finishMock(timeout){
   const run = store.mockRun; if (!run) return renderMock();
-  const ids = [...new Set(run.qs.map(r => r.id))];
-  if (!ids.every(id => LCACHE[id])) { loader('Считаю баллы…'); loadMany(ids).then(() => finishMock(timeout)).catch(loadFail); return; }
+  const items = runItems(run);
+  if (!items) { loader('Считаю баллы…'); loadRun(run).then(() => finishMock(timeout)).catch(loadFail); return; }
   clearInterval(tickMock.t);
-  const items = run.qs.map(r => ({ L: LCACHE[r.id], qi: r.qi, q: LCACHE[r.id].questions[r.qi] }));
   const sec = [0, 0, 0, 0], secMax = [25, 5, 10, 10]; let score = 0;
   const wrong = [];
   items.forEach((it, i) => {
     const s = mockScore(it.q, run.ans[i]); score += s; sec[mockSection(i)] += s;
-    if (s < mockPts(it.q)) { wrong.push({ it, i, a: run.ans[i] }); addMistake(it.L.id, it.qi); }
+    if (s < mockPts(it.q)) { wrong.push({ it, i, a: run.ans[i] }); if (it.L) addMistake(it.L.id, it.qi); }
   });
   const mins = Math.round((Math.min(Date.now(), run.end) - run.start) / 60e3);
   store.mocks = (store.mocks || []).concat({ d: today(), score, min: mins, scope: run.scope }).slice(-30);
+  if (run.src) { store.vdone = store.vdone || {}; const k = vKeyOf(run.src.g, run.src.v); store.vdone[k] = Math.max(store.vdone[k] || 0, score); }
   delete store.mockRun; addBonus(score); save(); sfx('done');
-  document.body.classList.add('duo-test');
+  document.body.classList.add('duo-test'); document.body.classList.remove('ent-on');
   const names = ['Один ответ (1-25)', 'По тексту (26-30)', 'Соответствие (31-35)', 'Несколько ответов (36-40)'];
-  const ansTxt = (q, a) => a == null ? 'нет ответа' : q.type === 'match' ? q.pairs.map((p, k) => p[0] + ' → ' + (a[k] || '?')).join('; ') : a.map(k => q.opts[k]).join('; ');
-  const rightTxt = q => q.type === 'match' ? q.pairs.map(p => p[0] + ' → ' + p[1]).join('; ') : q.right.map(k => q.opts[k]).join('; ');
+  const optTxt = (q, k) => q.opts[k];
+  const ansTxt = (q, a) => a == null ? 'нет ответа' : q.type === 'match' ? q.pairs.map((p, k) => p[0] + ' → ' + (a[k] || '?')).join('; ') : a.map(k => optTxt(q, k)).join('; ');
+  const rightTxt = q => q.type === 'match' ? q.pairs.map(p => p[0] + ' → ' + p[1]).join('; ') : q.right.map(k => optTxt(q, k)).join('; ');
   app.innerHTML = `
   <div class="dtest dend mockend">${score >= 35 ? confetti() : ''}
     <div class="endbox wide">${MASCOT(score >= 25 ? 'happy' : 'wave')}
       <h2>${timeout ? 'Время вышло!' : score >= 40 ? 'Блестяще!' : score >= 30 ? 'Отличный результат!' : 'Пробник завершён'}</h2>
+      ${run.src ? `<p class="muted">${run.src.g} класс · Вариант ${run.src.v}</p>` : ''}
       <p class="mscore"><b>${score}</b> из 50</p>
       <p class="muted">${mins} мин · прогноз на ЕНТ: <b>${forecast()} из 50</b></p>
       <div class="msecs">${sec.map((v, k) => `<div><span>${names[k]}</span><b>${v} / ${secMax[k]}</b><i><u style="width:${Math.round(v / secMax[k] * 100)}%"></u></i></div>`).join('')}</div>
-      ${wrong.length ? `<details class="mwrong"><summary>Разбор ошибок (${wrong.length})</summary>${wrong.map(w => `<div class="mw"><p class="mwq"><b>${w.i + 1}.</b> ${esc(w.it.q.text)} <small>${esc(w.it.L.title)}</small></p><p class="no">Твой ответ: ${esc(ansTxt(w.it.q, w.a))}</p><p class="ok">Правильно: ${esc(rightTxt(w.it.q))}</p></div>`).join('')}</details>
-      <p class="endnote">🩹 Все ошибки уже в «Работе над ошибками»</p>` : ''}
+      ${wrong.length ? `<details class="mwrong"><summary>Разбор ошибок (${wrong.length})</summary>${wrong.map(w => `<div class="mw"><p class="mwq"><b>${w.i + 1}.</b> ${esc(w.it.q.text)} <small>${esc(w.it.w || '')}</small></p><p class="no">Твой ответ: ${esc(ansTxt(w.it.q, w.a))}</p><p class="ok">Правильно: ${esc(rightTxt(w.it.q))}</p></div>`).join('')}</details>
+      ${run.src ? '' : '<p class="endnote">🩹 Все ошибки уже в «Работе над ошибками»</p>'}` : ''}
       <div class="endbtns"><a class="dbtn" href="#/">На тропинку</a><a class="dbtn ghost" href="#/mock">Ещё пробник</a></div>
     </div>
   </div>`;
