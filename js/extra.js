@@ -149,7 +149,7 @@ function runItems(run){
 function loadRun(run){ return run.src ? loadVariants() : loadMany([...new Set(run.qs.map(r => r.id))]); }
 function resumeMock(){
   const run = store.mockRun;
-  const go = () => { const items = runItems(run); if (!items || !items.length) return loadFail(); M = { run, items }; document.body.classList.add('duo-test', 'ent-on'); drawMock(); tickMock(); };
+  const go = () => { if (!/^#\/?mock/.test(location.hash)) return; const items = runItems(run); if (!items || !items.length) return loadFail(); M = { run, items }; document.body.classList.add('duo-test'); drawMock(); tickMock(); };
   if (runItems(run)) return go();
   loader('Возвращаю твой пробник…'); loadRun(run).then(go).catch(loadFail);
 }

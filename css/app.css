@@ -622,8 +622,8 @@ html:has(body.duo-test),body.duo-test{overscroll-behavior:none}
 .xpbar i{display:block;height:100%;background:linear-gradient(90deg,#F2C14E,#E07A8F);border-radius:99px}
 
 /* ===== Пробный ЕНТ: экран как на настоящем ЕНТ ===== */
-body.ent-on{background:#fff!important}
-body.ent-on .bnav,body.ent-on .chatfab,body.ent-on .fmini{display:none!important}
+body:has(.ent){background:#fff!important}
+body:has(.ent) .bnav,body:has(.ent) .chatfab,body:has(.ent) .fmini{display:none!important}
 .ent{--eb:#4a7fc1;--eb2:#3a6db0;--es:#8ec5ef;--ep:#e8f3fc;--esel:#c9e2f6;--eg:#5cb85c;--ei:#1d1d1f;--el:#b9c7d6;
   background:#fff;color:var(--ei);font:15px/1.45 "Fira Sans",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;color-scheme:light}
 .ent button,.ent select{font:inherit}
