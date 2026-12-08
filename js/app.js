@@ -327,7 +327,7 @@ function chestSvg(open){
 }
 const OFFS = [0, 44, 74, 44, 0, -44, -74, -44];
 function renderHome(){
-  document.body.classList.remove('duo-test');
+  document.body.classList.remove('duo-test', 'ent-on');
   const cw = curWeek(), cur = READY_ORDER.find(x => x.week >= cw && !lessonDone(x.id)) || READY_ORDER.find(x => !lessonDone(x.id)) || READY_ORDER[0];
   let k = 0;
   const units = WEEKS.map((w, wi) => {

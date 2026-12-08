@@ -306,7 +306,7 @@ function specGroups(){
 }
 function specPct(){ const n = READY_ORDER.length; return n ? Math.round(READY_ORDER.filter(x => lessonDone(x.id)).length / n * 100) : 0; }
 function renderMap(){
-  document.body.classList.remove('duo-test');
+  document.body.classList.remove('duo-test', 'ent-on');
   const gs = specGroups(), cw = curWeek();
   app.innerHTML = `
   <div class="wrap page">
@@ -389,7 +389,7 @@ const GAME_SEC = 60, GAME_XP_DAY = 60;
 let HEROES = null, G = null;
 function loadHeroes(){ return HEROES ? Promise.resolve(HEROES) : fetch('data/heroes.json').then(r => r.json()).then(h => (HEROES = h.filter(x => byId(x[0]) && !/лирическ|автор|рассказчик|повествовател|^герои?$/i.test(x[1])))); }
 function renderGames(){
-  document.body.classList.remove('duo-test');
+  document.body.classList.remove('duo-test', 'ent-on');
   const on = FUN.unlocked(), en = FUN.energyLeft();
   app.innerHTML = `
   <div class="wrap page">
@@ -537,7 +537,7 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 function isStandalone(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone; }
 let RATING = null;
 function renderRating(){
-  document.body.classList.remove('duo-test');
+  document.body.classList.remove('duo-test', 'ent-on');
   const mode = renderRating.rt || 'week';
   app.innerHTML = `
   <div class="wrap page">
@@ -599,7 +599,7 @@ function avItems(t){
   return BGS.map(b => { const ok = bgOwned(b.k), on = (store.pathbg || '') === b.k; return `<button class="avit${on ? ' on' : ''}${ok ? '' : ' lock'}" data-av="b:${b.k}" ${ok ? '' : 'disabled'}><span class="rbg bgsw-${b.k || 'def'}"></span><b>${esc(b.name)}</b>${ok ? '' : '<small>🔒 в сундучке</small>'}</button>`; }).join('');
 }
 function renderMe(){
-  document.body.classList.remove('duo-test');
+  document.body.classList.remove('duo-test', 'ent-on');
   const st = stats(), xp = xpTotal(), bd = store.badges || {}, nb = BADGES.filter(b => bd[b.k]).length;
   const next = OUTFITS.find(o => !owned(o.k));
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -724,9 +724,9 @@ function route(){
   if (window.FUN && !(h[0] === 'games' && h[1])) FUN.stop();
   if (h[0] !== 'mock') clearInterval(tickMock.t);
   setNav(h[0]); setPathBg(false);
-  if (CONFIG.api && !store.code) { document.body.classList.remove('duo-test'); renderLogin(); window.scrollTo(0, 0); return; }
-  if (h[0] === 'lesson' && h[2] === 'test') { renderDuoTest(h[1]); window.scrollTo(0, 0); return; }
-  document.body.classList.remove('duo-test');
+  if (CONFIG.api && !store.code) { document.body.classList.remove('duo-test', 'ent-on'); renderLogin(); window.scrollTo(0, 0); return; }
+  if (h[0] === 'lesson' && h[2] === 'test') { document.body.classList.remove('ent-on'); renderDuoTest(h[1]); window.scrollTo(0, 0); return; }
+  document.body.classList.remove('duo-test', 'ent-on');
   if (h[0] === 'lesson') renderLesson(h[1], h[2]);
   else if (h[0] === 'review') renderReview();
   else if (h[0] === 'mock') renderMock();
