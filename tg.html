@@ -135,7 +135,7 @@ input.inp:focus{outline:none;border-color:#E8A6B0}
 </head>
 <body>
 <div id="app"></div>
-<script src="js/data.js?v=16"></script>
+<script src="js/data.js?v=17"></script>
 <script src="js/panel.js"></script>
 <script>
 /* ============ dilya.litra Mini App: короткая анкета и общий план потока ============ */
@@ -221,6 +221,7 @@ const isProse = (l) => weightOf(l) >= 1;
 function streamWeek(st) {
   const c = STREAMS[st]; if (!c) return 0;
   const diff = Math.floor((today() - parse(c.monday)) / 6048e5);
+  if (diff < 0 && !c.before) return 0;   // поток еще не начался: план появится в день старта
   return Math.min(Math.max(diff < 0 ? c.before : c.week + diff, 1), NWEEKS);
 }
 /* общий план потока: с текущей недели потока до конца курса, пн-пт по одному уроку, сб зачет */

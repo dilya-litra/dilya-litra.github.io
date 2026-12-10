@@ -12,7 +12,9 @@ const CONFIG = {
   chat: 'https://dilya-chat.diko80249.workers.dev',
   streams: {
     '2': { monday: '2026-11-30', week: 9, before: 7 },
-    '3': { monday: '2026-11-30', week: 5, before: 4 }
+    '3': { monday: '2026-11-30', week: 5, before: 4 },
+    // 4 поток: старт в понедельник 14 декабря с 1 недели; до старта в боте «скоро старт» (before: 0)
+    '4': { monday: '2026-12-14', week: 1, before: 0 }
   }
 };
 
