@@ -22,7 +22,9 @@ function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
 function plural(n, a, b, c){ n = Math.abs(n) % 100; const d = n % 10; return (n > 10 && n < 20) ? c : d === 1 ? a : (d >= 2 && d <= 4) ? b : c; }
 function ytId(url){ const m = String(url).match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; }
 function dkey(d){ return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-function today(){ return dkey(new Date()); }
+/* «сегодня» по времени Казахстана (UTC+5), даже если на телефоне сбит часовой пояс */
+function nowKZ(){ const a = new Date(Date.now() + 5 * 3600e3); return new Date(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate(), 12); }
+function today(){ return dkey(nowKZ()); }
 function parseKey(k){ const [y, m, d] = String(k).split('-').map(Number); return new Date(y, m - 1, d); }
 function addDays(k, n){ const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); }
 function dayDiff(a, b){ return Math.round((parseKey(b) - parseKey(a)) / 864e5); }
@@ -63,7 +65,7 @@ function lessonStarted(id){ const p = store.lessons[id] || {}; return !!(p.notes
 function xpLessons(){ return Object.keys(store.lessons || {}).reduce((s, id) => { const p = store.lessons[id] || {}; return s + (p.video ? 10 : 0) + (p.notes ? 10 : 0) + (p.test != null ? p.test + 10 : 0); }, 0); }
 function xpTotal(){ return xpLessons() + (store.bonus || 0); }
 function addBonus(n){ store.bonus = (store.bonus || 0) + n; }
-function weekXp(){ const log = store.xpLog || {}, d = new Date(), day = (d.getDay() + 6) % 7; let s = 0; for (let i = 0; i <= day; i++) s += log[dkey(new Date(Date.now() - i * 864e5))] || 0; return s; }
+function weekXp(){ const log = store.xpLog || {}, d = nowKZ(), day = (d.getDay() + 6) % 7; let s = 0; for (let i = 0; i <= day; i++) s += log[addDays(today(), -i)] || 0; return s; }
 function todayXp(){ return (store.xpLog || {})[today()] || 0; }
 const GOAL = 30;
 
@@ -86,12 +88,14 @@ if (store.xpPrev == null) store.xpPrev = xpTotal();
 
 /* ---------- серия с заморозкой ---------- */
 /* дни из плана в боте (галочки) тоже считаются; суббота и воскресенье серию не обрывают */
-function tgDays(){ try { const t = JSON.parse(localStorage.getItem('dilyaTG.v1')) || {}, o = {}; Object.keys(t.doneDays || {}).forEach(k => { o[dkey(parseKey(k))] = 1; }); return o; } catch (e) { return {}; } }
+function tgPart(f){ try { const t = JSON.parse(localStorage.getItem('dilyaTG.v1')) || {}, o = {}; Object.keys(t[f] || {}).forEach(k => { o[dkey(parseKey(k))] = 1; }); return o; } catch (e) { return {}; } }
+function tgDays(){ return tgPart('doneDays'); }
+function allFrozen(){ return Object.assign(tgPart('frozen'), store.frozen || {}); }
 function allDays(){ return Object.assign(tgDays(), store.days || {}); }
 function activeToday(){ return !!allDays()[today()]; }
 const isWknd = (d) => d.getDay() === 0 || d.getDay() === 6;
 function streak(){
-  const days = allDays(), fr = store.frozen || {}; let n = 0; const d = new Date();
+  const days = allDays(), fr = allFrozen(); let n = 0; const d = nowKZ();
   if (!days[dkey(d)]) d.setDate(d.getDate() - 1);
   for (let g = 0; g < 3000; g++) { const k = dkey(d); if (days[k]) n++; else if (!fr[k] && !isWknd(d)) break; d.setDate(d.getDate() - 1); }
   return n;
@@ -99,8 +103,8 @@ function streak(){
 function lastActive(){ const k = Object.keys(store.days || {}); return k.length ? k.sort((a, b) => parseKey(b) - parseKey(a))[0] : ''; }
 function freezeCheck(){
   const days = allDays(); if (!Object.keys(days).length) return;
-  const fr = store.frozen = store.frozen || {}, missed = [], d = new Date(); d.setDate(d.getDate() - 1);
-  for (let g = 0; g < 60 && missed.length < 8; g++) { const k = dkey(d); if (days[k] || fr[k]) break; if (!isWknd(d)) missed.push(k); d.setDate(d.getDate() - 1); }
+  const fr = store.frozen = store.frozen || {}, frAll = allFrozen(), missed = [], d = nowKZ(); d.setDate(d.getDate() - 1);
+  for (let g = 0; g < 60 && missed.length < 8; g++) { const k = dkey(d); if (days[k] || frAll[k]) break; if (!isWknd(d)) missed.push(k); d.setDate(d.getDate() - 1); }
   if (!missed.length || missed.length >= 8) return;
   if ((store.freezes || 0) >= missed.length) {
     missed.forEach(k => fr[k] = 1); store.freezes -= missed.length; persist();
@@ -338,7 +342,7 @@ function renderHome(){
   document.body.classList.remove('duo-test', 'ent-on');
   const td = tgDone(), cw = curWeek();
   /* тема дня: уроки недели потока идут пн-пт по одному, как в плане бота; в выходные первая незаконченная */
-  const wkIds = READY_ORDER.filter(x => x.week === cw), wd = (new Date().getDay() + 6) % 7;
+  const wkIds = READY_ORDER.filter(x => x.week === cw), wd = (nowKZ().getDay() + 6) % 7;
   const todayL = wd < 5 ? wkIds.find((x, i) => Math.min(i, 4) === wd) : null;
   const cur = todayL || wkIds.find(x => !pathDone(x.id, td)) || READY_ORDER.find(x => x.week >= cw && !pathDone(x.id, td)) || READY_ORDER.find(x => !pathDone(x.id, td)) || READY_ORDER[0];
   let k = 0;
@@ -792,6 +796,7 @@ document.addEventListener('keydown', e => {
 function confetti(){ return '<div class="confetti" aria-hidden="true">' + Array.from({ length: 40 }, (_, k) => `<i style="left:${(k * 37) % 100}%;animation-delay:${(k % 10) * .15}s;background:${['#6B2633', '#D9A3AA', '#B0704A', '#F1D6D4', '#A9823A'][k % 5]}"></i>`).join('') + '</div>'; }
 function drawDuoEnd(win){
   const L = D.L, max = L.max, before = xpTotal();
+  if (!win) save(); /* занималась, хоть сердечки и кончились: день в серии засчитан */
   if (win) { const p = prog(L.id); const first = p.test == null; if (first || D.got > p.test) p.test = D.got; if (D.got === max) (store.perf = store.perf || {})[L.id] = 1; save(); D.xp = xpTotal() - before; sfx('done'); }
   const acc = Math.round(D.right / D.items.length * 100);
   const nxt = READY_ORDER[READY_ORDER.findIndex(x => x.id === L.id) + 1];

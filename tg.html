@@ -174,7 +174,7 @@ const ZACH_URL = 'https://script.google.com/macros/s/AKfycbzLqe1X0R_-HVOpfGXYtXL
 const WD = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 
 /* ---------- состояние ---------- */
-const fresh = () => ({ v:1, name: TGUSER ? TGUSER.first_name : '', cls:1, stream:'', goal:'', plan:null, done:{}, doneAt:{}, doneDays:{}, xp:0, slot:null, created:null, pts:null });
+const fresh = () => ({ v:1, name: TGUSER ? TGUSER.first_name : '', cls:1, stream:'', goal:'', plan:null, done:{}, doneAt:{}, doneDays:{}, frozen:{}, xp:0, slot:null, created:null, pts:null });
 let S = load();
 let UI = { scr: 'welcome', tab: 0, q: 0, picked: null, daySel: null, stack: [] };
 
@@ -184,8 +184,12 @@ const packS = () => JSON.stringify(Object.assign({}, S, { plan: null }));
 function save() {
   try { localStorage.setItem(KEY, packS()); } catch (e) {}
   // копия в облаке Телеграма: план не потеряется на другом телефоне
-  try { if (tg && tg.CloudStorage) { const s = packS(); if (s.length < 4000) tg.CloudStorage.setItem('state', s); } } catch (e) {}
+  try { if (tg && tg.CloudStorage) { const s = packS(); if (s.length < 4000) tg.CloudStorage.setItem('state', s); tg.CloudStorage.setItem('days', JSON.stringify({ d: recentDays(S.doneDays), f: recentDays(S.frozen) }).slice(0, 4000)); } } catch (e) {}
   try { syncSoon(); } catch (e) {}
+}
+/* дни серии из облака подмешиваем всегда: если Телеграм почистил память телефона, серия вернется */
+if (tg && tg.CloudStorage) {
+  try { tg.CloudStorage.getItem('days', (err, val) => { if (err || !val) return; try { const o = JSON.parse(val); S.doneDays = S.doneDays || {}; S.frozen = S.frozen || {}; const a = addDaysList(o.d, S.doneDays), b = addDaysList(o.f, S.frozen); if (a || b) { try { localStorage.setItem(KEY, packS()); } catch (e) {} if (S.plan) render(); syncSoon(800); } } catch (e) {} }); } catch (e) {}
 }
 if (tg && tg.CloudStorage && !localStorage.getItem(KEY)) {
   try { tg.CloudStorage.getItem('state', (err, val) => { if (!err && val) { try { S = Object.assign(fresh(), JSON.parse(val)); refreshPlan(); if (mergeSite()) save(); UI.scr = S.plan ? 'home' : 'welcome'; render(); } catch (e) {} } }); } catch (e) {}
@@ -195,7 +199,8 @@ if (tg && tg.CloudStorage && !localStorage.getItem(KEY)) {
 const dkey = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const parse = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+/* «сегодня» считаем по времени Казахстана (UTC+5): на старых телефонах Алматы еще стоит как UTC+6, и после 23:00 день перескакивал */
+const today = () => { const a = new Date(Date.now() + 5 * 3600e3); return new Date(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate()); };
 const monday = (d) => addDays(d, -((d.getDay() + 6) % 7));
 const MON = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const human = (d) => d.getDate() + ' ' + MON[d.getMonth()];
@@ -250,28 +255,36 @@ const lessonById = (id) => LS.find((l) => l.id === id);
 const TASKN = { video: ['🎬', 'Видеоурок'], notes: ['📒', 'Конспект'], test: ['✅', 'Тест в формате ЕНТ'], review: ['🩹', 'Повторение слабой темы'], retell: ['🗣️', 'Литра за минуту'] };
 const TASKR = { video: 'video', notes: 'notes', test: 'test', review: 'test', retell: 'notes' };
 /* серия: день засчитан, если есть галочка в плане ИЛИ занятие на сайте (конспект, тест).
-   Суббота и воскресенье серию не обрывают: в эти дни заданий в плане нет */
-function activeDays() {
-  const a = Object.assign({}, S.doneDays);
-  const sd = siteStore().days || {};
-  Object.keys(sd).forEach((k) => { const [y, m, d] = k.split('-').map(Number); if (y) a[dkey(new Date(y, m - 1, d))] = 1; });
-  return a;
+   Все дни копятся в S.doneDays, а он хранится в облаке Телеграма и на сервере, поэтому серия не теряется.
+   Суббота, воскресенье и дни с заморозкой серию не обрывают */
+const normK = (k) => { const [y, m, d] = String(k).split('-').map(Number); return y && m && d ? dkey(new Date(y, m - 1, d)) : ''; };
+function absorbSite() {
+  const st = siteStore(); let ch = false;
+  S.doneDays = S.doneDays || {}; S.frozen = S.frozen || {};
+  Object.keys(st.days || {}).forEach((k) => { const n = normK(k); if (n && !S.doneDays[n]) { S.doneDays[n] = 1; ch = true; } });
+  Object.keys(st.frozen || {}).forEach((k) => { const n = normK(k); if (n && !S.frozen[n]) { S.frozen[n] = 1; ch = true; } });
+  return ch;
 }
+function activeDays() { absorbSite(); return S.doneDays; }
 function streak() {
-  const a = activeDays(); let s = 0; let d = today();
+  const a = activeDays(), fr = S.frozen || {}; let s = 0; let d = today();
   if (!a[dkey(d)]) d = addDays(d, -1);
   for (let g = 0; g < 400; g++) {
-    const wd = d.getDay();
-    if (a[dkey(d)]) s++;
-    else if (wd !== 0 && wd !== 6) break;
+    const wd = d.getDay(), k = dkey(d);
+    if (a[k]) s++;
+    else if (wd !== 0 && wd !== 6 && !fr[k]) break;
     d = addDays(d, -1);
   }
   return s;
 }
+/* дни за последние 120 дней: компактно для облака и сервера */
+function recentDays(o) { const lim = dkey(addDays(today(), -120)); return Object.keys(o || {}).filter((k) => k >= lim).sort(); }
+function addDaysList(list, into) { let ch = false; (list || []).forEach((k) => { const n = normK(k); if (n && !into[n]) { into[n] = 1; ch = true; } }); return ch; }
 /* конспект прочитан или тест сдан на сайте: галочка в плане ставится сама */
 function mergeSite() {
-  if (!S.plan) return false;
-  const L = siteStore().lessons || {}; let ch = false;
+  let ch = absorbSite();
+  if (!S.plan) return ch;
+  const L = siteStore().lessons || {};
   S.doneAt = S.doneAt || {};
   Object.values(S.plan.days).forEach((arr) => arr.forEach((t) => {
     const [id, k] = t.split(':'); const p = L[id];
@@ -452,8 +465,8 @@ function syncData() {
     if (kind === 'retell' && k <= tk) retell[id] = [k, S.done[t] ? ((S.doneAt || {})[t] || '?') : ''];
   }));
   const wk = Object.keys(S.plan.weeks).sort(), cw = dkey(monday(today()));
-  if (S.plan.pending) return { hxp, name: S.name, created: S.created, streak: 0, xp: S.xp, done: 0, total: 0, goal: S.goal, stream: S.stream, tests, rt, wrong, retell: {}, week: [], hard: [], plan: { cls: CLS[S.cls] || '' } };
-  return { hxp, name: S.name, created: S.created, streak: streak(), xp: S.xp, done, total, goal: S.goal, ent: S.plan.end, stream: S.stream,
+  if (S.plan.pending) return { hxp, name: S.name, created: S.created, streak: streak(), days: recentDays(S.doneDays), frozen: recentDays(S.frozen), xp: S.xp, done: 0, total: 0, goal: S.goal, stream: S.stream, tests, rt, wrong, retell: {}, week: [], hard: [], plan: { cls: CLS[S.cls] || '' } };
+  return { hxp, name: S.name, created: S.created, streak: streak(), days: recentDays(S.doneDays), frozen: recentDays(S.frozen), xp: S.xp, done, total, goal: S.goal, ent: S.plan.end, stream: S.stream,
     tests, rt, wrong, retell, week: S.plan.weeks[cw] || [], hard: [],
     plan: { late, due, end: S.plan.end, weeks: wk.length, wn: S.plan.wnum[cw] || 0, cls: CLS[S.cls] || '' } };
 }
@@ -534,7 +547,7 @@ else if (canSync()) {
     if (!r || !r.ok) return;
     try { localStorage.setItem('dilyaRole', r.role); } catch (e) {}
     if (r.role !== 'student') { if (window.Panel && !Panel.active) Panel.open(); }
-    else { if (window.Panel && Panel.active) Panel.close(); syncNow(); }
+    else { if (window.Panel && Panel.active) Panel.close(); S.doneDays = S.doneDays || {}; S.frozen = S.frozen || {}; const a = addDaysList(r.days, S.doneDays), b = addDaysList(r.frozen, S.frozen); if (a || b) { save(); if (S.plan) render(); } syncNow(); }
   }).catch(() => {});
 }
 </script>

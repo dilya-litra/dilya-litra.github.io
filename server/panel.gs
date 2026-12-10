@@ -57,7 +57,7 @@ function doPost(e) {
     lock.waitLock(20000);
     const who = roleOf(user);
     const a = req.action;
-    if (a === 'hello') return out({ ok: true, role: who.role, name: who.name });
+    if (a === 'hello') return out(Object.assign({ ok: true, role: who.role, name: who.name }, who.role === 'student' ? myDays(user) : {}));
     if (a === 'sync') return out(sync(user, req.data || {}));
     if (a === 'rt') { autoPoints(String(user.id), String(user.first_name || ''), { rt: { [req.week]: [0, req.g, req.m] } }); return out({ ok: true }); }
     if (a === 'board') return out(board(user));
@@ -140,10 +140,13 @@ function sync(u, d) {
   const nick = u.username ? '@' + u.username : '';
   const t = d.tests || {}; const tk = Object.keys(t);
   const avg = tk.length ? Math.round(tk.reduce((a, k) => a + (t[k][1] ? t[k][0] / t[k][1] : 0), 0) / tk.length * 100) : '';
-  let data = JSON.stringify({ tests: t, wrong: d.wrong || {}, retell: d.retell || {}, week: d.week || [], hard: d.hard || [], plan: d.plan || {} });
-  if (data.length > 45000) data = JSON.stringify({ tests: t, retell: d.retell || {}, week: d.week || [], hard: d.hard || [], plan: d.plan || {} });
+  /* дни серии: склеиваем то, что прислал телефон, с тем, что уже было в таблице (дни не теряются) */
+  let old = {}; try { old = row ? JSON.parse(row['Данные'] || '{}') : {}; } catch (e) {}
+  const days = mergeDays(old.days, d.days), frozen = mergeDays(old.frozen, d.frozen);
+  let data = JSON.stringify({ tests: t, wrong: d.wrong || {}, retell: d.retell || {}, week: d.week || [], hard: d.hard || [], plan: d.plan || {}, days, frozen });
+  if (data.length > 45000) data = JSON.stringify({ tests: t, retell: d.retell || {}, week: d.week || [], hard: d.hard || [], plan: d.plan || {}, days, frozen });
   const vals = [id, String(d.name || u.first_name || '').slice(0, 60), nick, d.stream ? String(d.stream) : (row ? row['Поток'] : ''), (row && row['Куратор']) ? row['Куратор'] : curByStream(d.stream || (row ? row['Поток'] : '')),
-    row ? fmtDate(row['Начала']) : String(d.created || now().slice(0, 10)), now(), Number(d.streak) || 0, Number(d.xp) || 0,
+    row ? fmtDate(row['Начала']) : String(d.created || now().slice(0, 10)), now(), days.length ? streakOf(days, frozen) : (Number(d.streak) || 0), Number(d.xp) || 0,
     Number(d.done) || 0, Number(d.total) || 0, tk.length, avg, String(d.goal || '').slice(0, 10), String(d.ent || ''), data];
   if (row) s.getRange(row._row, 1, 1, vals.length).setValues([vals]);
   else s.appendRow(vals);
@@ -153,6 +156,34 @@ function sync(u, d) {
   const wk = weekStart();
   return { ok: true, role: 'student', week: mine.filter((p) => fmtDate(p['Дата']) >= wk).reduce((a, p) => a + Number(p['Баллы'] || 0), 0), total: mine.reduce((a, p) => a + Number(p['Баллы'] || 0), 0) };
 }
+/* ---------- серия считается на сервере по дням, поэтому всегда свежая ----------
+   сб и вс, а также дни с заморозкой серию не обрывают; если сегодня еще не занималась, считаем со вчера */
+function mergeDays(a, b) {
+  const lim = Utilities.formatDate(new Date(Date.now() - 150 * 864e5), 'Asia/Almaty', 'yyyy-MM-dd'), o = {};
+  [].concat(a || [], b || []).forEach((k) => { k = String(k); if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= lim) o[k] = 1; });
+  return Object.keys(o).sort();
+}
+function streakOf(days, frozen) {
+  const set = {}, fr = {}; (days || []).forEach((k) => set[k] = 1); (frozen || []).forEach((k) => fr[k] = 1);
+  if (!Object.keys(set).length) return 0;
+  const p = now().slice(0, 10).split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+  const key = () => Utilities.formatDate(d, 'UTC', 'yyyy-MM-dd');
+  if (!set[key()]) d.setUTCDate(d.getUTCDate() - 1);
+  let n = 0;
+  for (let g = 0; g < 400; g++) {
+    const k = key(), wd = d.getUTCDay();
+    if (set[k]) n++; else if (wd !== 0 && wd !== 6 && !fr[k]) break;
+    d.setUTCDate(d.getUTCDate() - 1);
+  }
+  return n;
+}
+function dataOf(r) { try { return JSON.parse(r['Данные'] || '{}'); } catch (e) { return {}; } }
+function liveStreak(r) { const x = dataOf(r); return x.days ? streakOf(x.days, x.frozen) : (Number(r['Серия']) || 0); }
+function myDays(u) {
+  const r = rows('st').find((x) => String(x.tg_id) === String(u.id)); if (!r) return {};
+  const x = dataOf(r); return { days: x.days || [], frozen: x.frozen || [] };
+}
+
 /* ---------- куратор по потоку: новая ученица сама попадает к куратору своего потока ----------
    В листе «Кураторы» в столбце «Потоки» напиши номер потока (например 3, или 2, 3) */
 function curByStream(stream) {
@@ -196,7 +227,7 @@ function panel(who) {
   const all = rows('st').map((r) => {
     let x = {}; try { x = JSON.parse(r['Данные'] || '{}'); } catch (e) {}
     return { id: String(r.tg_id), name: r['Имя'], nick: r['Ник'], stream: String(r['Поток'] || ''), curator: String(r['Куратор'] || ''), started: fmtDate(r['Начала']), last: fmtDT(r['Последний заход']),
-      streak: Number(r['Серия']) || 0, xp: Number(r['Опыт']) || 0, done: Number(r['Заданий сделано']) || 0, total: Number(r['Заданий всего']) || 0, tests: Number(r['Тестов']) || 0, avg: r['Средний % тестов'] === '' ? null : Number(r['Средний % тестов']),
+      streak: x.days ? streakOf(x.days, x.frozen) : (Number(r['Серия']) || 0), xp: Number(r['Опыт']) || 0, done: Number(r['Заданий сделано']) || 0, total: Number(r['Заданий всего']) || 0, tests: Number(r['Тестов']) || 0, avg: r['Средний % тестов'] === '' ? null : Number(r['Средний % тестов']),
       goal: r['Цель'], ent: fmtDate(r['ЕНТ']), data: x };
   });
   const mineIds = who.role === 'admin' ? null : new Set(all.filter((s) => s.curator.toLowerCase() === who.key).map((s) => s.id));
@@ -271,7 +302,7 @@ function board(u){
   const mask = (n) => { const w = String(n || '').trim().split(/\s+/); return w[0] ? w[0] + (w[1] ? ' ' + w[1][0] + '.' : '') : 'Ученица'; };
   const list = st.filter((r) => !stream || String(r['Поток'] || '') === stream).map((r) => {
     const k = String(r.tg_id), p = pts[k] || { week: 0, total: 0 };
-    return { me: k === id, name: mask(r['Имя']), week: p.week, total: p.total, streak: Number(r['Серия']) || 0 };
+    return { me: k === id, name: mask(r['Имя']), week: p.week, total: p.total, streak: liveStreak(r) };
   });
   return { ok: true, stream, list };
 }
