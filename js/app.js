@@ -85,17 +85,21 @@ function save(active){
 if (store.xpPrev == null) store.xpPrev = xpTotal();
 
 /* ---------- серия с заморозкой ---------- */
+/* дни из плана в боте (галочки) тоже считаются; суббота и воскресенье серию не обрывают */
+function tgDays(){ try { const t = JSON.parse(localStorage.getItem('dilyaTG.v1')) || {}, o = {}; Object.keys(t.doneDays || {}).forEach(k => { o[dkey(parseKey(k))] = 1; }); return o; } catch (e) { return {}; } }
+function allDays(){ return Object.assign(tgDays(), store.days || {}); }
+const isWknd = (d) => d.getDay() === 0 || d.getDay() === 6;
 function streak(){
-  const days = store.days || {}, fr = store.frozen || {}; let n = 0; const d = new Date();
+  const days = allDays(), fr = store.frozen || {}; let n = 0; const d = new Date();
   if (!days[dkey(d)]) d.setDate(d.getDate() - 1);
-  for (let g = 0; g < 3000; g++) { const k = dkey(d); if (days[k]) n++; else if (!fr[k]) break; d.setDate(d.getDate() - 1); }
+  for (let g = 0; g < 3000; g++) { const k = dkey(d); if (days[k]) n++; else if (!fr[k] && !isWknd(d)) break; d.setDate(d.getDate() - 1); }
   return n;
 }
 function lastActive(){ const k = Object.keys(store.days || {}); return k.length ? k.sort((a, b) => parseKey(b) - parseKey(a))[0] : ''; }
 function freezeCheck(){
-  const days = store.days || {}; if (!Object.keys(days).length) return;
+  const days = allDays(); if (!Object.keys(days).length) return;
   const fr = store.frozen = store.frozen || {}, missed = [], d = new Date(); d.setDate(d.getDate() - 1);
-  while (missed.length < 8) { const k = dkey(d); if (days[k] || fr[k]) break; missed.push(k); d.setDate(d.getDate() - 1); }
+  for (let g = 0; g < 60 && missed.length < 8; g++) { const k = dkey(d); if (days[k] || fr[k]) break; if (!isWknd(d)) missed.push(k); d.setDate(d.getDate() - 1); }
   if (!missed.length || missed.length >= 8) return;
   if ((store.freezes || 0) >= missed.length) {
     missed.forEach(k => fr[k] = 1); store.freezes -= missed.length; persist();

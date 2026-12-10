@@ -188,7 +188,7 @@ function save() {
   try { syncSoon(); } catch (e) {}
 }
 if (tg && tg.CloudStorage && !localStorage.getItem(KEY)) {
-  try { tg.CloudStorage.getItem('state', (err, val) => { if (!err && val) { try { S = Object.assign(fresh(), JSON.parse(val)); refreshPlan(); UI.scr = S.plan ? 'home' : 'welcome'; render(); } catch (e) {} } }); } catch (e) {}
+  try { tg.CloudStorage.getItem('state', (err, val) => { if (!err && val) { try { S = Object.assign(fresh(), JSON.parse(val)); refreshPlan(); if (mergeSite()) save(); UI.scr = S.plan ? 'home' : 'welcome'; render(); } catch (e) {} } }); } catch (e) {}
 }
 
 /* ---------- даты ---------- */
@@ -249,11 +249,36 @@ const loadLabel = (x) => x <= 4.5 ? '🌿 легкая' : x <= 7.5 ? '🌸 сп�
 const lessonById = (id) => LS.find((l) => l.id === id);
 const TASKN = { video: ['🎬', 'Видеоурок'], notes: ['📒', 'Конспект'], test: ['✅', 'Тест в формате ЕНТ'], review: ['🩹', 'Повторение слабой темы'], retell: ['🗣️', 'Литра за минуту'] };
 const TASKR = { video: 'video', notes: 'notes', test: 'test', review: 'test', retell: 'notes' };
+/* серия: день засчитан, если есть галочка в плане ИЛИ занятие на сайте (конспект, тест).
+   Суббота и воскресенье серию не обрывают: в эти дни заданий в плане нет */
+function activeDays() {
+  const a = Object.assign({}, S.doneDays);
+  const sd = siteStore().days || {};
+  Object.keys(sd).forEach((k) => { const [y, m, d] = k.split('-').map(Number); if (y) a[dkey(new Date(y, m - 1, d))] = 1; });
+  return a;
+}
 function streak() {
-  let s = 0; let d = today();
-  if (!S.doneDays[dkey(d)]) d = addDays(d, -1);
-  while (S.doneDays[dkey(d)]) { s++; d = addDays(d, -1); }
+  const a = activeDays(); let s = 0; let d = today();
+  if (!a[dkey(d)]) d = addDays(d, -1);
+  for (let g = 0; g < 400; g++) {
+    const wd = d.getDay();
+    if (a[dkey(d)]) s++;
+    else if (wd !== 0 && wd !== 6) break;
+    d = addDays(d, -1);
+  }
   return s;
+}
+/* конспект прочитан или тест сдан на сайте: галочка в плане ставится сама */
+function mergeSite() {
+  if (!S.plan) return false;
+  const L = siteStore().lessons || {}; let ch = false;
+  S.doneAt = S.doneAt || {};
+  Object.values(S.plan.days).forEach((arr) => arr.forEach((t) => {
+    const [id, k] = t.split(':'); const p = L[id];
+    if (!p || S.done[t]) return;
+    if ((k === 'notes' && p.notes) || (k === 'test' && p.test != null)) { S.done[t] = 1; S.doneAt[t] = dkey(today()); S.xp += 10; ch = true; }
+  }));
+  return ch;
 }
 function lessonState(id) {
   const all = []; Object.values(S.plan.days).forEach((arr) => arr.forEach((t) => { if (t.startsWith(id + ':') && visible(t)) all.push(t); }));
@@ -265,7 +290,7 @@ function openLesson(id, kind) {
   const l = lessonById(id);
   const f = document.createElement('div'); f.className = 'frame';
   f.innerHTML = `<div class="fb2"><button>← к плану</button><span>${esc(l.title)}</span></div><iframe src="index.html?nointro=1&st=${encodeURIComponent(S.stream || '')}#/lesson/${id}/${kind}"></iframe>`;
-  f.querySelector('button').onclick = () => { f.remove(); syncSoon(500); };
+  f.querySelector('button').onclick = () => { f.remove(); if (mergeSite()) save(); render(); syncSoon(500); };
   document.body.appendChild(f);
 }
 
@@ -499,7 +524,7 @@ document.addEventListener('click', (e) => {
     go(d.go);
   }
 });
-refreshPlan(); UI.scr = S.plan ? 'home' : 'welcome';
+refreshPlan(); if (mergeSite()) save(); UI.scr = S.plan ? 'home' : 'welcome';
 render();
 if (/[?&]demo=panel/.test(location.search) && window.Panel) Panel.open({ demo: true });
 else if (canSync()) {
