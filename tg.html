@@ -135,7 +135,7 @@ input.inp:focus{outline:none;border-color:#E8A6B0}
 </head>
 <body>
 <div id="app"></div>
-<script src="js/data.js?v=17"></script>
+<script src="js/data.js?v=18"></script>
 <script src="js/panel.js"></script>
 <script>
 /* ============ dilya.litra Mini App: короткая анкета и общий план потока ============ */
@@ -311,7 +311,17 @@ function mergeSite() {
   }));
   return ch;
 }
+/* тема, которую поток уже прошел по расписанию: прошлые недели и прошлые дни этой недели */
+function coursePassed(id) {
+  const c = STREAMS[S.stream]; if (!c || !c.catchup) return false;
+  const cw = streamWeek(S.stream); if (!cw) return false;
+  let w = 0, i = -1; Object.keys(LWEEK).forEach((k) => { const j = LWEEK[k].indexOf(id); if (j >= 0) { w = +k; i = j; } });
+  if (!w) return false; if (w < cw) return true; if (w > cw) return false;
+  return Math.min(i, 4) < (today().getDay() + 6) % 7;
+}
+const isDone = (t) => !!S.done[t] || coursePassed(t.split(':')[0]);
 function lessonState(id) {
+  if (coursePassed(id)) return 'done';
   const all = []; Object.values(S.plan.days).forEach((arr) => arr.forEach((t) => { if (t.startsWith(id + ':') && visible(t)) all.push(t); }));
   const d = all.filter((t) => S.done[t]).length;
   return !all.length ? 'lock' : d === all.length ? 'done' : d ? 'part' : 'lock';
@@ -397,15 +407,15 @@ V.home = () => {
   return `${TOP}<div class="scr nav">
   <div class="pills"><span style="color:#C2410C">🔥 ${streak()}</span><span style="color:#2A6FA0">❄️ 0</span><span>⚡ ${S.xp}</span></div>
   <div class="banner"><div><p>план потока · ${wn > 0 ? 'неделя ' + wn : 'ждем старта'}</p><h3>${wl.length ? weekSummary(wl) + ' · ' + esc(S.stream) + ' поток' : P.pending ? 'Старт ' + esc(S.stream) + ' потока ' + esc(startLabel(S.stream)) + ' 💗' : 'Курс пройден! Дальше пробники'}</h3></div><button data-go="plan" aria-label="Весь план">☰</button></div>
-  <div class="days">${list.map((d) => { const k = dkey(d); const has = dayTasks(k).length; const allD = has && dayTasks(k).every((t) => S.done[t]); return `<button class="day ${k === sel ? 'sel' : ''} ${!has && d.getDay() !== 6 ? 'off' : ''}" data-day="${k}">${WD[d.getDay()]}<b>${d.getDate()}</b><em>${d.getDay() === 6 ? '🎓' : allD ? '✓' : has ? '•' : ''}</em></button>`; }).join('')}</div>
+  <div class="days">${list.map((d) => { const k = dkey(d); const has = dayTasks(k).length; const allD = has && dayTasks(k).every(isDone); return `<button class="day ${k === sel ? 'sel' : ''} ${!has && d.getDay() !== 6 ? 'off' : ''}" data-day="${k}">${WD[d.getDay()]}<b>${d.getDate()}</b><em>${d.getDay() === 6 ? '🎓' : allD ? '✓' : has ? '•' : ''}</em></button>`; }).join('')}</div>
   ${P.pending ? previewCard() : ''}
   ${RT_WEEKS.includes(wn) ? rtCard(wn) : ''}
   ${wl.length ? `<div class="path">${wl.map((id, i) => { const st = lessonState(id); const c = id === cur; return `<div class="nw" style="transform:translateX(${offs[i % offs.length]}px)">${c ? `<img class="cat" src="${M.happy}" alt=""><span class="bub">${dkey(today()) === sel && wl.includes(dayId) ? 'СЕГОДНЯ' : dayId ? 'ЭТОТ ДЕНЬ' : 'ДАЛЬШЕ'}</span>` : ''}<button class="node ${c ? 'cur' : st}" data-lesson="${id}">${st === 'done' ? '✓' : '★'}</button><span class="nm">${esc(lessonById(id).title)}</span></div>`; }).join('')}
     <div class="nw" style="margin-top:14px"><button class="node zach" data-go="zach">🎓</button><span class="nm">Суббота: зачет</span></div></div>` : ''}
   <div class="card" style="padding:12px 14px;margin-top:22px">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><b style="font-family:var(--serif);font-size:22px;color:var(--ink)">${dkey(today()) === sel ? 'Сегодня' : WD[parse(sel).getDay()] + ', ' + human(parse(sel))}</b><span style="font-size:12px;font-weight:700;color:var(--label)">${tasks.filter((t) => S.done[t]).length} из ${tasks.length}</span></div>
-    ${tasks.length ? tasks.map((t) => { const [id, k] = t.split(':'); const l = lessonById(id); const d = !!S.done[t]; const rt = k === 'retell'; return `<div class="task ${d ? 'done' : ''}"><button class="ck ${d ? 'on' : ''}" data-done="${t}" aria-label="Отметить">${d ? '✓' : ''}</button><div class="tt"><b>${TASKN[k][0]} ${rt ? 'Литра за минуту: ' + esc(l.title) : TASKN[k][1]}</b><span>${rt ? 'Голосовое куратору в течение 48 часов, потом поставь галочку' : esc(l.title)}</span></div><button class="go" data-open="${id}" data-kind="${TASKR[k]}">${rt ? 'Конспект' : 'Открыть'}</button></div>`; }).join('') : `<p class="lead" style="padding:6px 0">${P.pending ? 'Задания по дням появятся ' + esc(startLabel(S.stream)) + ' 💗' : parse(sel).getDay() === 6 ? 'Суббота: зачет по произведениям недели 🎓' : 'В этот день отдыхаем 💗'}</p>`}
-    ${isPast && tasks.some((t) => !S.done[t]) ? `<div class="warn" style="margin-top:8px">Этот день прошел, но задания еще можно догнать.</div>` : ''}
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><b style="font-family:var(--serif);font-size:22px;color:var(--ink)">${dkey(today()) === sel ? 'Сегодня' : WD[parse(sel).getDay()] + ', ' + human(parse(sel))}</b><span style="font-size:12px;font-weight:700;color:var(--label)">${tasks.filter(isDone).length} из ${tasks.length}</span></div>
+    ${tasks.length ? tasks.map((t) => { const [id, k] = t.split(':'); const l = lessonById(id); const d = isDone(t); const rt = k === 'retell'; return `<div class="task ${d ? 'done' : ''}"><button class="ck ${d ? 'on' : ''}" data-done="${t}" aria-label="Отметить">${d ? '✓' : ''}</button><div class="tt"><b>${TASKN[k][0]} ${rt ? 'Литра за минуту: ' + esc(l.title) : TASKN[k][1]}</b><span>${rt ? 'Голосовое куратору в течение 48 часов, потом поставь галочку' : esc(l.title)}</span></div><button class="go" data-open="${id}" data-kind="${TASKR[k]}">${rt ? 'Конспект' : 'Открыть'}</button></div>`; }).join('') : `<p class="lead" style="padding:6px 0">${P.pending ? 'Задания по дням появятся ' + esc(startLabel(S.stream)) + ' 💗' : parse(sel).getDay() === 6 ? 'Суббота: зачет по произведениям недели 🎓' : 'В этот день отдыхаем 💗'}</p>`}
+    ${isPast && tasks.some((t) => !isDone(t)) ? `<div class="warn" style="margin-top:8px">Этот день прошел, но задания еще можно догнать.</div>` : ''}
   </div>
 </div>${bnav('home')}`;
 };
@@ -435,7 +445,7 @@ V.zach = () => {
 };
 
 V.me = () => {
-  const P = S.plan; const doneN = Object.values(P.days).reduce((a, x) => a + x.filter((t) => visible(t) && S.done[t]).length, 0); const totalN = Object.values(P.days).reduce((a, x) => a + x.filter(visible).length, 0);
+  const P = S.plan; const doneN = Object.values(P.days).reduce((a, x) => a + x.filter((t) => visible(t) && isDone(t)).length, 0); const totalN = Object.values(P.days).reduce((a, x) => a + x.filter(visible).length, 0);
   return `${TOP}<div class="scr nav">
   <div class="card center" style="display:flex;flex-direction:column;gap:8px">
     <img src="${M.idle}" alt="" style="width:130px;height:130px;object-fit:contain">
@@ -540,6 +550,7 @@ document.addEventListener('click', (e) => {
   if (d.finish) { readS1(); if (!S.stream) return; refreshPlan(); S.created = S.created || dkey(today()); save(); haptic('ok'); UI.stack = []; UI.scr = 'ready'; render(); window.scrollTo(0, 0); syncSoon(500); return; }
   if (d.day) { UI.daySel = d.day; haptic(); render(); return; }
   if (d.done) {
+    if (!S.done[d.done] && coursePassed(d.done.split(':')[0])) { toast('Эта тема уже засчитана 💗'); return; }
     const was = S.done[d.done];
     S.doneAt = S.doneAt || {};
     if (was) { delete S.done[d.done]; delete S.doneAt[d.done]; S.xp = Math.max(0, S.xp - 10); }

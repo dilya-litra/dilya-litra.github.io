@@ -337,7 +337,15 @@ function chestSvg(open){
 const OFFS = [0, 44, 74, 44, 0, -44, -74, -44];
 /* урок пройден на тропинке: на сайте (конспект + тест) или галочками в плане бота */
 function tgDone(){ try { return (JSON.parse(localStorage.getItem('dilyaTG.v1')) || {}).done || {}; } catch (e) { return {}; } }
-function pathDone(id, td){ return lessonDone(id) || !!(td[id + ':notes'] && td[id + ':test']); }
+/* тема, которую поток уже прошел по расписанию (прошлые недели и прошлые дни текущей недели) */
+function coursePassed(id){
+  const S = CONFIG.streams[stream()]; if (!S || !S.catchup) return false;
+  const x = ALL.find(a => a.id === id); if (!x) return false;
+  const cw = curWeek(); if (x.week < cw) return true; if (x.week > cw) return false;
+  const i = WEEKS[cw - 1].filter(a => a.id && byId(a.id)).findIndex(a => a.id === id), wd = (nowKZ().getDay() + 6) % 7;
+  return i >= 0 && Math.min(i, 4) < wd;
+}
+function pathDone(id, td){ return lessonDone(id) || !!(td[id + ':notes'] && td[id + ':test']) || coursePassed(id); }
 function renderHome(){
   document.body.classList.remove('duo-test', 'ent-on');
   const td = tgDone(), cw = curWeek();

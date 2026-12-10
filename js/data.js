@@ -11,8 +11,9 @@ const CONFIG = {
   // адрес сервера чат-бота Дили (Cloudflare Worker). Пусто: Диля пишет «скоро заработаю»
   chat: 'https://dilya-chat.diko80249.workers.dev',
   streams: {
-    '2': { monday: '2026-11-30', week: 9, before: 7 },
-    '3': { monday: '2026-11-30', week: 5, before: 4 },
+    // catchup: темы, которые поток уже прошел (прошлые недели и прошлые дни этой недели), считаются пройденными
+    '2': { monday: '2026-11-30', week: 9, before: 7, catchup: true },
+    '3': { monday: '2026-11-30', week: 5, before: 4, catchup: true },
     // 4 поток: старт в понедельник 14 декабря с 1 недели; до старта в боте «скоро старт» (before: 0)
     '4': { monday: '2026-12-14', week: 1, before: 0 }
   }

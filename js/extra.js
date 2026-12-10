@@ -318,11 +318,11 @@ function renderMap(){
     </section>
     <div class="specs">
     ${gs.map(({ g, list }) => {
-      const d = list.filter(L => lessonDone(L.id)).length, pct = list.length ? Math.round(d / list.length * 100) : 0;
+      const d = list.filter(L => pathDone(L.id, tgDone())).length, pct = list.length ? Math.round(d / list.length * 100) : 0;
       return `<section class="card spec">
         <div class="spech"><span class="se">${g.e}</span><div><h3>${esc(g.n)}</h3><p>${d} из ${list.length}</p></div><b>${pct}%</b></div>
         <div class="pbar"><i style="width:${pct}%"></i></div>
-        <div class="chips2">${list.map(L => { const st = lessonDone(L.id) ? 'done' : lessonStarted(L.id) ? 'part' : ''; return `<a class="ch ${st}${L.week === cw ? ' now' : ''}" href="#/lesson/${L.id}" title="${esc(L.author)}">${st === 'done' ? '✓ ' : st === 'part' ? '✎ ' : ''}${esc(shortTitle(L))}</a>`; }).join('')}</div>
+        <div class="chips2">${list.map(L => { const st = pathDone(L.id, tgDone()) ? 'done' : lessonStarted(L.id) ? 'part' : ''; return `<a class="ch ${st}${L.week === cw ? ' now' : ''}" href="#/lesson/${L.id}" title="${esc(L.author)}">${st === 'done' ? '✓ ' : st === 'part' ? '✎ ' : ''}${esc(shortTitle(L))}</a>`; }).join('')}</div>
       </section>`;
     }).join('')}
     </div>
@@ -337,7 +337,7 @@ function scheduleHtml(){
   <div class="sec-title" id="schedule"><h2>Расписание курса</h2><span class="script">${WEEKS.length} ${plural(WEEKS.length, 'неделя', 'недели', 'недель')}</span></div>
   <div class="map">
   ${ERAS.map((e, ei) => {
-    const ws = WEEKS.slice(e.from - 1, e.to), items = ws.flat().filter(x => x.id && byId(x.id)), dn = items.filter(x => lessonDone(x.id)).length;
+    const ws = WEEKS.slice(e.from - 1, e.to), items = ws.flat().filter(x => x.id && byId(x.id)), dn = items.filter(x => pathDone(x.id, tgDone())).length;
     return `<section class="chapter" style="--c:${e.c}">
       <div class="chap-h"><div class="num">глава ${ei + 1}</div><h3>${esc(e.name)}</h3><p>${esc(e.note)}<br>недели ${e.from}-${e.to}</p><div class="pbar"><i style="width:${items.length ? Math.round(dn / items.length * 100) : 0}%"></i></div></div>
       <div class="weeks">
@@ -346,7 +346,7 @@ function scheduleHtml(){
         return `<details class="week card${cls}"${n === cw ? ' open' : ''}>
           <summary><span class="wnum">${n}</span><span class="wt">Неделя ${n}${n === cw ? ' <em>сейчас</em>' : ''}<small>${esc(weekNames(w))}</small></span><span class="wc">${w.length} ${plural(w.length, 'урок', 'урока', 'уроков')}</span></summary>
           <ol>${w.map(x => {
-            const L = x.id && byId(x.id), ok = L && lessonDone(L.id);
+            const L = x.id && byId(x.id), ok = L && pathDone(L.id, tgDone());
             const label = `<span class="ln">Урок ${x.num}</span><span class="lt">${x.author ? '<b>' + esc(x.author) + '</b> ' : ''}${esc(x.title)}</span>`;
             return L ? `<li><a href="#/lesson/${L.id}">${label}<span class="ls ${ok ? 'ok' : 'go'}">${ok ? '✓ пройден' : 'открыть →'}</span></a></li>` : `<li><div>${label}<span class="ls">скоро</span></div></li>`;
           }).join('')}</ol>
