@@ -330,15 +330,18 @@ function chestSvg(open){
     <defs><linearGradient id="chg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>`;
 }
 const OFFS = [0, 44, 74, 44, 0, -44, -74, -44];
+/* урок пройден на тропинке: на сайте (конспект + тест) или галочками в плане бота */
+function tgDone(){ try { return (JSON.parse(localStorage.getItem('dilyaTG.v1')) || {}).done || {}; } catch (e) { return {}; } }
+function pathDone(id, td){ return lessonDone(id) || !!(td[id + ':notes'] && td[id + ':test']); }
 function renderHome(){
   document.body.classList.remove('duo-test', 'ent-on');
-  const cw = curWeek(), cur = READY_ORDER.find(x => x.week >= cw && !lessonDone(x.id)) || READY_ORDER.find(x => !lessonDone(x.id)) || READY_ORDER[0];
+  const td = tgDone(), cw = curWeek(), cur = READY_ORDER.find(x => x.week >= cw && !pathDone(x.id, td)) || READY_ORDER.find(x => !pathDone(x.id, td)) || READY_ORDER[0];
   let k = 0;
   const units = WEEKS.map((w, wi) => {
     const n = wi + 1, e = eraOfWeek(n);
     const nodes = w.map(x => {
       const L = x.id && byId(x.id), off = OFFS[k++ % OFFS.length];
-      const done = L && lessonDone(L.id), isCur = cur && L && cur.id === L.id;
+      const done = L && pathDone(L.id, td), isCur = cur && L && cur.id === L.id;
       const p = (L && store.lessons[L.id]) || {};
       const part = !done && L && lessonStarted(L.id);
       const icon = done ? '✓' : (/Лирика|Стих|Сонет|«[^»]*»,\s*«/.test((L ? L.title : '') + x.title) ? '✎' : '★');
