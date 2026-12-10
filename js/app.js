@@ -88,6 +88,7 @@ if (store.xpPrev == null) store.xpPrev = xpTotal();
 /* дни из плана в боте (галочки) тоже считаются; суббота и воскресенье серию не обрывают */
 function tgDays(){ try { const t = JSON.parse(localStorage.getItem('dilyaTG.v1')) || {}, o = {}; Object.keys(t.doneDays || {}).forEach(k => { o[dkey(parseKey(k))] = 1; }); return o; } catch (e) { return {}; } }
 function allDays(){ return Object.assign(tgDays(), store.days || {}); }
+function activeToday(){ return !!allDays()[today()]; }
 const isWknd = (d) => d.getDay() === 0 || d.getDay() === 6;
 function streak(){
   const days = allDays(), fr = store.frozen || {}; let n = 0; const d = new Date();
@@ -313,7 +314,7 @@ function firstName(){ return store.name ? store.name.split(' ')[0] : ''; }
 function topbar(){
   const sk = streak(), fz = store.freezes || 0;
   return `<div class="duobar">
-    <a class="pill fire${store.days && store.days[today()] ? '' : ' off'}" href="#/me" title="Серия: дней подряд">🔥 ${sk}</a>
+    <a class="pill fire${activeToday() ? '' : ' off'}" href="#/me" title="Серия: дней подряд">🔥 ${sk}</a>
     <a class="pill ice" href="#/me" title="Заморозки серии">❄️ ${fz}</a>
     <a class="pill xp" href="#/me" title="Опыт">⚡ ${xpTotal()}</a>
     ${boostOn() ? '<span class="pill boost" title="Двойной опыт">x2 <b class="boostleft">' + boostLeft() + '</b></span>' : ''}
@@ -335,7 +336,11 @@ function tgDone(){ try { return (JSON.parse(localStorage.getItem('dilyaTG.v1')) 
 function pathDone(id, td){ return lessonDone(id) || !!(td[id + ':notes'] && td[id + ':test']); }
 function renderHome(){
   document.body.classList.remove('duo-test', 'ent-on');
-  const td = tgDone(), cw = curWeek(), cur = READY_ORDER.find(x => x.week >= cw && !pathDone(x.id, td)) || READY_ORDER.find(x => !pathDone(x.id, td)) || READY_ORDER[0];
+  const td = tgDone(), cw = curWeek();
+  /* тема дня: уроки недели потока идут пн-пт по одному, как в плане бота; в выходные первая незаконченная */
+  const wkIds = READY_ORDER.filter(x => x.week === cw), wd = (new Date().getDay() + 6) % 7;
+  const todayL = wd < 5 ? wkIds.find((x, i) => Math.min(i, 4) === wd) : null;
+  const cur = todayL || wkIds.find(x => !pathDone(x.id, td)) || READY_ORDER.find(x => x.week >= cw && !pathDone(x.id, td)) || READY_ORDER.find(x => !pathDone(x.id, td)) || READY_ORDER[0];
   let k = 0;
   const units = WEEKS.map((w, wi) => {
     const n = wi + 1, e = eraOfWeek(n);
@@ -346,7 +351,7 @@ function renderHome(){
       const part = !done && L && lessonStarted(L.id);
       const icon = done ? '✓' : (/Лирика|Стих|Сонет|«[^»]*»,\s*«/.test((L ? L.title : '') + x.title) ? '✎' : '★');
       return `<div class="nodewrap" style="transform:translateX(${off}px)">
-        ${isCur ? '<div class="startbub">НАЧАТЬ</div>' : ''}
+        ${isCur ? `<div class="startbub">${todayL ? 'СЕГОДНЯ' : 'НАЧАТЬ'}</div>` : ''}
         <button class="node${done ? ' done' : ''}${isCur ? ' cur' : ''}${part ? ' part' : ''}" style="--c:${eraOf(x).c}" data-id="${L ? L.id : ''}" aria-label="${esc(x.title)}">${icon}</button>
         <div class="pop" hidden>
           <p class="pl">Неделя ${n} · урок ${x.num}</p>
@@ -367,7 +372,7 @@ function renderHome(){
     </section>`;
   }).join('');
   const tx = todayXp(), name = firstName(), sk = streak();
-  const msg = !store.days || !store.days[today()]
+  const msg = !activeToday()
     ? (sk ? `${name ? name + ', с' : 'С'}егодня ты ещё не занималась. Сохрани серию ${sk} 🔥, пройди хоть один урок!` : `${name ? 'Привет, ' + name + '! ' : 'Привет! '}Начнём серию? Одного урока в день достаточно 💗`)
     : `Умница${name ? ', ' + name : ''}! Сегодня +${tx} XP. Серия ${sk} 🔥`;
   const due = dueMistakes().length, all = mistakes().length;
@@ -384,7 +389,7 @@ function renderHome(){
       <div class="card"><p class="label">Задание дня</p><h4>${tx >= GOAL ? 'Выполнено! 🎯' : 'Заработай ' + GOAL + ' XP'}</h4><div class="qbar"><i style="width:${Math.min(100, Math.round(tx / GOAL * 100))}%"></i><span>${Math.min(tx, GOAL)} / ${GOAL}</span></div></div>
       <a class="card sidelink" href="#/review"><span class="si">🩹</span><div><p class="label">Работа над ошибками</p><b>${due ? due + ' ' + plural(due, 'вопрос ждёт', 'вопроса ждут', 'вопросов ждут') : all ? 'Сегодня всё повторено' : 'Ошибок пока нет'}</b><span>${due ? 'Повтори, пока не забыла' : all ? 'Следующие вернутся через ' + nextDueIn() + ' ' + plural(nextDueIn(), 'день', 'дня', 'дней') : 'Ошибки из тестов появятся здесь'}</span></div>${due ? `<em class="dot">${due}</em>` : ''}</a>
       <a class="card sidelink" href="#/mock"><span class="si">📝</span><div><p class="label">Пробный ЕНТ</p><b>${fc ? 'Прогноз: ' + fc + ' из 50' : '40 заданий, как на экзамене'}</b><span>${fc ? 'По последним пробникам' : 'С таймером и баллом в конце'}</span></div></a>
-      <a class="card sidelink" href="#/games"><span class="si">🎮</span><div><p class="label">Игры для отдыха</p><b>${store.days && store.days[today()] ? 'Открыты, отдохни 💗' : 'Чай и раскраска открыты всегда 💗'}</b><span>Блок Бласт, Арбузная игра, Пузыри, Кафе Дили и ещё 3</span></div></a>
+      <a class="card sidelink" href="#/games"><span class="si">🎮</span><div><p class="label">Игры для отдыха</p><b>${activeToday() ? 'Открыты, отдохни 💗' : 'Чай и раскраска открыты всегда 💗'}</b><span>Блок Бласт, Арбузная игра, Пузыри, Кафе Дили и ещё 3</span></div></a>
       <div class="card" id="league"><a class="morelink" href="#/rating">Весь рейтинг →</a><p class="label">Лига недели${store.stream ? ' · ' + esc(store.stream) + ' поток' : ''}</p><h4>⚡ ${weekXp()} XP за неделю</h4><div id="leaguel" class="boardl">${CONFIG.api && store.code ? '<p class="muted">Загружаем…</p>' : '<p class="muted">Рейтинг появится, когда включим личные кабинеты. Топ-3 недели получают корону 👑</p>'}</div></div>
       ${store.code ? '' : `<div class="card"><p class="label">Мой поток</p><div class="stream" role="group">${['2', '3', '4'].map(s => `<button type="button" aria-pressed="${stream() === s}" onclick="setStream('${s}')">${s} поток</button>`).join('')}</div></div>`}
       <a class="card sidelink" href="#/map"><span class="si">🗺️</span><div><p class="label">Карта ЕНТ</p><b>Пройдено ${specPct()}% списка</b><span>Что уже знаешь, а что впереди</span></div></a>

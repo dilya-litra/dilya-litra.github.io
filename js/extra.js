@@ -560,7 +560,7 @@ function loadRating(){
   if (T && CONFIG.panel) {
     if (RATING) drawRating();
     fetch(CONFIG.panel, { method: 'POST', body: JSON.stringify({ action: 'board', init: T.initData }) }).then(r => r.json()).then(r => {
-      if (r && r.ok) { RATING_PTS = true; RATING = (r.list || []).map(x => ({ name: x.name, me: x.me, weekXp: x.week, xp: x.total, streak: x.streak })); }
+      if (r && r.ok) { RATING_PTS = true; RATING = (r.list || []).map(x => ({ name: x.name, me: x.me, weekXp: x.week, xp: x.total, streak: x.me ? streak() : x.streak })); }
       drawRating();
     }).catch(() => drawRating());
     return;
