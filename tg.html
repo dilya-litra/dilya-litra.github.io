@@ -227,7 +227,12 @@ function streamWeek(st) {
 /* общий план потока: с текущей недели потока до конца курса, пн-пт по одному уроку, сб зачет */
 function buildPlan() {
   const cw = streamWeek(S.stream);
-  if (!cw) return { v: 3, pending: true, days: {}, weeks: {}, wnum: {}, end: '', start: dkey(today()) };
+  if (!cw) {
+    // до старта: недели плана видны заранее (с датами), но заданий по дням еще нет
+    const c = STREAMS[S.stream] || {}, weeks = {}, wnum = {};
+    if (c.monday) for (let w = c.week || 1; w <= NWEEKS; w++) { const wk = dkey(addDays(parse(c.monday), (w - (c.week || 1)) * 7)); weeks[wk] = LWEEK[w] || []; wnum[wk] = w; }
+    return { v: 3, pending: true, days: {}, weeks, wnum, end: '', start: dkey(today()) };
+  }
   const m0 = monday(today()); const days = {}, weeks = {}, wnum = {};
   for (let w = cw; w <= NWEEKS; w++) {
     const mon = addDays(m0, (w - cw) * 7), wk = dkey(mon), ids = LWEEK[w] || [];
@@ -240,6 +245,18 @@ function buildPlan() {
     });
   }
   return { v: 3, cw, days, weeks, wnum, end: dkey(addDays(m0, (NWEEKS - cw) * 7 + 5)), start: dkey(m0) };
+}
+/* дата старта потока, например «14 декабря» */
+const startLabel = (st) => { const c = STREAMS[st]; return c && c.monday ? human(parse(c.monday)) : ''; };
+/* до старта потока: всё на сайте уже открыто, план начнется сам */
+function previewCard() {
+  const ids = LWEEK[1] || [];
+  return `<div class="card" style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+    <div style="display:flex;align-items:center;gap:12px"><img src="${M.read}" alt="" style="width:64px;height:64px;object-fit:contain"><div><b style="font-family:var(--serif);font-size:22px;color:var(--ink)">План начнется ${esc(startLabel(S.stream)) || 'скоро'}</b><p class="small" style="margin:2px 0 0;text-align:left">А пока можно всё смотреть: конспекты, тесты и пробники уже открыты 💗</p></div></div>
+    <a class="dbtn" href="index.html?nointro=1&st=${encodeURIComponent(S.stream || '')}" style="text-transform:none;letter-spacing:0">🌸 Открыть весь сайт курса</a>
+    <p class="lbl" style="margin:4px 0 0">первая неделя</p>
+    ${ids.map((id) => `<div class="task"><div class="tt"><b>${esc(lessonById(id).title)}</b></div><button class="go" data-open="${id}" data-kind="notes">Конспект</button><button class="go" data-open="${id}" data-kind="test">Тест</button></div>`).join('')}
+  </div>`;
 }
 function refreshPlan() { S.plan = S.stream ? buildPlan() : null; }
 
@@ -343,7 +360,7 @@ V.ready = () => {
     <img src="${M.star}" alt="" style="width:120px;height:120px;object-fit:contain">
     <p class="lbl">${esc(S.stream)} поток</p>
     <h1 class="ser" style="font-size:40px">${P.pending ? 'Ты в списке!' : 'Всё готово!'}</h1>
-    ${P.pending ? `<p class="lead" style="text-align:center">Занятия у ${esc(S.stream)} потока скоро начнутся. Как только Диля назовет дату, здесь появится твой план 💗</p>`
+    ${P.pending ? `<p class="lead" style="text-align:center">${startLabel(S.stream) ? 'План ' + esc(S.stream) + ' потока начнется ' + esc(startLabel(S.stream)) + '.' : 'Занятия у ' + esc(S.stream) + ' потока скоро начнутся.'} А пока весь сайт уже открыт: смотри конспекты, проходи тесты и пробники 💗</p>`
       : `<span class="scrpt">твой поток сейчас на ${P.cw} неделе</span>
     <div class="tiles" style="align-self:stretch;margin-top:4px">
       <div class="tile"><b>🗓️ ${P.cw}</b><span>неделя курса</span></div>
@@ -379,14 +396,15 @@ V.home = () => {
   const isPast = parse(sel) < today();
   return `${TOP}<div class="scr nav">
   <div class="pills"><span style="color:#C2410C">🔥 ${streak()}</span><span style="color:#2A6FA0">❄️ 0</span><span>⚡ ${S.xp}</span></div>
-  <div class="banner"><div><p>план потока · ${wn > 0 ? 'неделя ' + wn : 'ждем старта'}</p><h3>${wl.length ? weekSummary(wl) + ' · ' + esc(S.stream) + ' поток' : P.pending ? 'Скоро старт ' + esc(S.stream) + ' потока 💗' : 'Курс пройден! Дальше пробники'}</h3></div><button data-go="plan" aria-label="Весь план">☰</button></div>
+  <div class="banner"><div><p>план потока · ${wn > 0 ? 'неделя ' + wn : 'ждем старта'}</p><h3>${wl.length ? weekSummary(wl) + ' · ' + esc(S.stream) + ' поток' : P.pending ? 'Старт ' + esc(S.stream) + ' потока ' + esc(startLabel(S.stream)) + ' 💗' : 'Курс пройден! Дальше пробники'}</h3></div><button data-go="plan" aria-label="Весь план">☰</button></div>
   <div class="days">${list.map((d) => { const k = dkey(d); const has = dayTasks(k).length; const allD = has && dayTasks(k).every((t) => S.done[t]); return `<button class="day ${k === sel ? 'sel' : ''} ${!has && d.getDay() !== 6 ? 'off' : ''}" data-day="${k}">${WD[d.getDay()]}<b>${d.getDate()}</b><em>${d.getDay() === 6 ? '🎓' : allD ? '✓' : has ? '•' : ''}</em></button>`; }).join('')}</div>
+  ${P.pending ? previewCard() : ''}
   ${RT_WEEKS.includes(wn) ? rtCard(wn) : ''}
   ${wl.length ? `<div class="path">${wl.map((id, i) => { const st = lessonState(id); const c = id === cur; return `<div class="nw" style="transform:translateX(${offs[i % offs.length]}px)">${c ? `<img class="cat" src="${M.happy}" alt=""><span class="bub">${dkey(today()) === sel && wl.includes(dayId) ? 'СЕГОДНЯ' : dayId ? 'ЭТОТ ДЕНЬ' : 'ДАЛЬШЕ'}</span>` : ''}<button class="node ${c ? 'cur' : st}" data-lesson="${id}">${st === 'done' ? '✓' : '★'}</button><span class="nm">${esc(lessonById(id).title)}</span></div>`; }).join('')}
     <div class="nw" style="margin-top:14px"><button class="node zach" data-go="zach">🎓</button><span class="nm">Суббота: зачет</span></div></div>` : ''}
   <div class="card" style="padding:12px 14px;margin-top:22px">
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px"><b style="font-family:var(--serif);font-size:22px;color:var(--ink)">${dkey(today()) === sel ? 'Сегодня' : WD[parse(sel).getDay()] + ', ' + human(parse(sel))}</b><span style="font-size:12px;font-weight:700;color:var(--label)">${tasks.filter((t) => S.done[t]).length} из ${tasks.length}</span></div>
-    ${tasks.length ? tasks.map((t) => { const [id, k] = t.split(':'); const l = lessonById(id); const d = !!S.done[t]; const rt = k === 'retell'; return `<div class="task ${d ? 'done' : ''}"><button class="ck ${d ? 'on' : ''}" data-done="${t}" aria-label="Отметить">${d ? '✓' : ''}</button><div class="tt"><b>${TASKN[k][0]} ${rt ? 'Литра за минуту: ' + esc(l.title) : TASKN[k][1]}</b><span>${rt ? 'Голосовое куратору в течение 48 часов, потом поставь галочку' : esc(l.title)}</span></div><button class="go" data-open="${id}" data-kind="${TASKR[k]}">${rt ? 'Конспект' : 'Открыть'}</button></div>`; }).join('') : `<p class="lead" style="padding:6px 0">${P.pending ? 'Скоро тут появятся задания 💗' : parse(sel).getDay() === 6 ? 'Суббота: зачет по произведениям недели 🎓' : 'В этот день отдыхаем 💗'}</p>`}
+    ${tasks.length ? tasks.map((t) => { const [id, k] = t.split(':'); const l = lessonById(id); const d = !!S.done[t]; const rt = k === 'retell'; return `<div class="task ${d ? 'done' : ''}"><button class="ck ${d ? 'on' : ''}" data-done="${t}" aria-label="Отметить">${d ? '✓' : ''}</button><div class="tt"><b>${TASKN[k][0]} ${rt ? 'Литра за минуту: ' + esc(l.title) : TASKN[k][1]}</b><span>${rt ? 'Голосовое куратору в течение 48 часов, потом поставь галочку' : esc(l.title)}</span></div><button class="go" data-open="${id}" data-kind="${TASKR[k]}">${rt ? 'Конспект' : 'Открыть'}</button></div>`; }).join('') : `<p class="lead" style="padding:6px 0">${P.pending ? 'Задания по дням появятся ' + esc(startLabel(S.stream)) + ' 💗' : parse(sel).getDay() === 6 ? 'Суббота: зачет по произведениям недели 🎓' : 'В этот день отдыхаем 💗'}</p>`}
     ${isPast && tasks.some((t) => !S.done[t]) ? `<div class="warn" style="margin-top:8px">Этот день прошел, но задания еще можно догнать.</div>` : ''}
   </div>
 </div>${bnav('home')}`;
@@ -396,7 +414,7 @@ V.plan = () => {
   const P = S.plan; const wk = Object.keys(P.weeks).sort(); const nowW = dkey(monday(today()));
   return `${TOP}<div class="scr nav">
   <div><p class="lbl">${esc(S.stream)} поток</p><h1 class="ser" style="font-size:36px">План по неделям</h1></div>
-  ${P.pending ? `<div class="card" style="padding:12px 14px"><p class="lead" style="margin:0">Неделя 1 откроется со стартом потока: ${(LWEEK[1] || []).map((id) => esc(lessonById(id).title)).join(', ')}.</p></div>` : ''}
+  ${P.pending ? `<div class="card" style="padding:12px 14px"><p class="lead" style="margin:0">План стартует ${esc(startLabel(S.stream))}. Все конспекты и тесты уже открыты на сайте курса 💗</p></div>` : ''}
   ${wk.map((w, i) => { const ids = P.weeks[w]; const done = ids.filter((id) => lessonState(id) === 'done').length; return `<div class="card wk ${w === nowW ? 'now' : ''}" style="padding:12px 14px"><div class="wh"><b>Неделя ${P.wnum[w]}${w === nowW ? ' · сейчас' : ''}</b><span>с ${human(parse(w))} · ${done}/${ids.length}</span></div>
     ${ids.map((id) => { const l = lessonById(id); const st = lessonState(id); return `<div class="li"><span>${st === 'done' ? '✅' : st === 'part' ? '🌸' : '📚'}</span>${esc(l.title)}</div>`; }).join('')}</div>`; }).join('')}
   <div class="card center" style="display:flex;flex-direction:column;gap:6px"><img src="${M.love}" alt="" style="width:90px;height:90px;object-fit:contain"><b style="font-family:var(--serif);font-size:24px;color:var(--ink)">После курса: пробники</b><p class="small" style="margin:0">Разбираем варианты ЕНТ и готовимся к экзамену</p></div>
