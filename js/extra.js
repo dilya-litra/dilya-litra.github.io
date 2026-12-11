@@ -96,7 +96,7 @@ function renderMock(){
     </div>
   </div>`;
   const drawVars = () => {
-    document.getElementById('vvars').innerHTML = [1, 2, 3, 4, 5, 6].map(v => { const r = vd[vKeyOf(selG, v)]; return `<button type="button" data-v="${v}"${r != null ? ' class="fin"' : ''}><b>Вариант ${v}</b><small>${r != null ? 'лучший: ' + r + ' из 50' : 'не решён'}</small></button>`; }).join('');
+    document.getElementById('vvars').innerHTML = [1, 2, 3, 4, 5, 6].map(v => { const r = vd[vKeyOf(selG, v)]; return `<button type="button" data-v="${v}"${r != null ? ' class="vdone"' : ''}><b>Вариант ${v}</b><small>${r != null ? 'лучший: ' + r + ' из 50' : 'не решён'}</small></button>`; }).join('');
     app.querySelectorAll('#vvars button').forEach(b => b.addEventListener('click', () => startVariant(selG, +b.dataset.v)));
   };
   app.querySelectorAll('.vgr button').forEach(b => b.addEventListener('click', () => { selG = b.dataset.g; store.vLastG = selG; persist(); app.querySelectorAll('.vgr button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawVars(); }));
