@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Лагерь dilya.litra · Шинель, Мёртвые души, Муму</title>
+<meta name="description" content="Лагерь по литературе dilya.litra: Шинель, Мёртвые души и Муму. Видео-уроки, конспекты, тесты, пробник и игры.">
+<meta name="theme-color" content="#6B2633">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="dilya.litra">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600&family=PT+Serif:wght@400;700&family=Comfortaa:wght@700&family=Open+Sans:ital,wght@0,700;1,400;1,700&family=Cormorant+Garamond:wght@500;600;700&family=Marck+Script&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css?v=17">
+<link rel="stylesheet" href="css/app.css?v=24">
+<link rel="stylesheet" href="css/plan.css?v=15">
+<link rel="stylesheet" href="css/dark.css?v=15">
+<link rel="stylesheet" href="css/konspekt.css?v=5">
+<script>try{var t=(JSON.parse(localStorage.getItem('dilyaLager.v1'))||{}).set;t=t&&t.theme||'auto';document.documentElement.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t}catch(e){}</script>
+<script>/* блокируем зум щипком и двойным тапом */document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});document.addEventListener('dblclick',function(e){e.preventDefault()},{passive:false});(function(){var last=0;document.addEventListener('touchend',function(e){var t=e.target,n=Date.now();if(n-last<350&&!(t.closest&&t.closest('input,textarea,select,[contenteditable]'))){e.preventDefault();if(t.click)t.click();else t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}last=n},{passive:false})})();</script>
+</head>
+<body>
+<header>
+  <nav>
+    <a class="logo" href="#/"><img class="mono" src="logo.jpg" alt=""><b>dilya.litra</b><span>лагерь по литературе</span></a>
+    <div class="navlinks">
+      <a href="#/" data-nav="home">Путь</a>
+      <a href="#/review" data-nav="review">Ошибки <em class="navdot" hidden></em></a>
+      <a href="#/mock" data-nav="mock">Пробник</a>
+      <a href="#/games" data-nav="games">Игры</a>
+      <a href="#/plan" data-nav="plan">Планер</a>
+      <a href="#/me" data-nav="me" id="me">Я</a>
+    </div>
+  </nav>
+</header>
+<div id="app"><div class="loading"><p>Загружаю…</p></div></div>
+<footer>
+  <div class="script" style="font-size:30px">dilya.litra</div>
+  <p style="margin:6px 0 0;font-size:13px;color:var(--muted)">лагерь по литературе · <span id="year"></span></p>
+</footer>
+<nav class="bnav" aria-label="Меню">
+  <a href="#/" data-nav="home"><span>🌸</span>Путь</a>
+  <a href="#/review" data-nav="review"><span>🩹</span>Ошибки<em class="navdot" hidden></em></a>
+  <a href="#/mock" data-nav="mock"><span>📝</span>Пробник</a>
+  <a href="#/games" data-nav="games"><span>🎮</span>Игры</a>
+  <a href="#/plan" data-nav="plan"><span>⏱️</span>Планер</a>
+  <a href="#/me" data-nav="me"><span>🎀</span>Я</a>
+</nav>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>try{var T=window.Telegram&&Telegram.WebApp;if(T&&T.initData!==undefined){T.ready();T.expand();T.disableVerticalSwipes&&T.disableVerticalSwipes();}}catch(e){}</script>
+<script src="lager/data.js?v=1"></script>
+<script src="lager/app.js?v=1"></script>
+<script src="lager/plan.js?v=1"></script>
+<script src="lager/fun.js?v=1"></script>
+<script src="lager/extra.js?v=1"></script>
+</body>
+</html>
