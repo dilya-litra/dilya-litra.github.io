@@ -364,6 +364,7 @@ function renderHome(){
           <p class="pl">День ${x.num}</p>
           <b>${esc(L ? L.title : x.title)}</b><span>${esc(L ? L.author : x.author)}</span>
           ${L ? `<div class="popbtns">
+            ${L.video ? `<a href="#/lesson/${L.id}/video" class="${p.video ? 'ok' : ''}">🎬 Видео ${p.video ? '✓' : '+10'}</a>` : ''}
             <a href="#/lesson/${L.id}/notes" class="${p.notes ? 'ok' : ''}">📖 Конспект ${p.notes ? '✓' : '+10'}</a>
             <a href="#/lesson/${L.id}/test" class="main">${p.test != null ? 'Тест ✓ ' + p.test + '/' + L.max : 'Тест ⚡ +XP'}</a>
           </div>` : '<p class="soonp">Скоро откроется</p>'}
@@ -562,7 +563,7 @@ function renderLesson(id, tab){
   const M = byId(id); if (!M) { location.hash = '#/'; return; }
   if (!LCACHE[id]) { loader('Открываю урок…'); loadLesson(id).then(() => { if (location.hash.indexOf(id) >= 0) renderLesson(id, tab); }).catch(loadFail); return; }
   const L = LCACHE[id];
-  tab = 'notes';
+  tab = (tab === 'video' || (!tab && M.video)) && M.video ? 'video' : 'notes';
   const p = store.lessons[L.id] || {};
   const x = ALL.find(a => a.id === id);
   const side = (WEEKS[L.week - 1] || []).map(x => {
@@ -571,7 +572,7 @@ function renderLesson(id, tab){
     const ok = lessonDone(R.id);
     return `<a href="#/lesson/${R.id}" class="${R.id === L.id ? 'cur' : ''}"><span class="dot${ok ? ' ok' : ''}">${ok ? '✓' : x.num}</span><span style="font-weight:600;line-height:1.25">${esc(R.title)}</span></a>`;
   }).join('');
-  const tabs = [['notes', 'Конспект'], ['test', 'Тест']]
+  const tabs = (M.video ? [['video', 'Видео']] : []).concat([['notes', 'Конспект'], ['test', 'Тест']])
     .map(([k, t]) => `<a class="tab btn" role="tab" aria-selected="${k === tab}" href="#/lesson/${L.id}/${k}">${t}</a>`).join('');
   app.innerHTML = `
   <div class="wrap lesson-layout">
@@ -585,9 +586,13 @@ function renderLesson(id, tab){
         <p class="script" style="margin:2px 0 0;font-size:30px">${esc(L.subtitle)}</p>
         <div class="tabs" role="tablist">${tabs}</div>
       </div>
-      ${notesHtml(L)}
+      ${tab === 'video' ? videoHtml(M) : notesHtml(L)}
     </main>
   </div>`;
+  if (tab === 'video') {
+    document.getElementById('watched').addEventListener('click', () => { prog(L.id).video = true; save(); sfx('right'); location.hash = '#/lesson/' + L.id + '/notes'; });
+    return;
+  }
   {
     document.getElementById('read').addEventListener('click', () => { prog(L.id).notes = true; save(); sfx('right'); location.hash = '#/lesson/' + L.id + '/test'; });
     document.getElementById('print').addEventListener('click', () => {
@@ -609,6 +614,17 @@ function renderLesson(id, tab){
       const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     });
   }
+}
+function ytId(u){ const m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : ''; }
+function videoHtml(M){
+  const id = ytId(M.video), seen = (store.lessons[M.id] || {}).video;
+  return `<div class="card" style="padding:18px">
+    <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#2b1a1d">
+      <iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1" title="Видео-урок: ${esc(M.title)}" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+    </div>
+    <p class="muted" style="margin:14px 0 6px">Не открывается видео? <a href="${esc(M.video)}" target="_blank" rel="noopener">Смотреть на YouTube</a></p>
+    <button class="btn btn-dark" id="watched" style="margin-top:8px">${seen ? 'Посмотрела ✓ Дальше к конспекту' : 'Посмотрела! +10 XP'}</button>
+  </div>`;
 }
 function figs(list){
   if (!list || !list.length) return '';
