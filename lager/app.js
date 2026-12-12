@@ -345,8 +345,10 @@ function renderHome(){
   document.body.classList.remove('duo-test', 'ent-on');
   const td = tgDone(), cw = curWeek();
   /* тема дня: уроки недели потока идут пн-пт по одному, как в плане бота; в выходные первая незаконченная */
-  const wkIds = READY_ORDER.filter(x => x.week === cw), wd = (nowKZ().getDay() + 6) % 7;
-  const todayL = wd < 5 ? wkIds.find((x, i) => Math.min(i, 4) === wd) : null;
+  /* лагерь: 12 декабря Шинель, 13 Мёртвые души, 14 Муму */
+  const wkIds = READY_ORDER.filter(x => x.week === cw), nk = nowKZ();
+  const dayN = Math.floor((Date.UTC(nk.getFullYear(), nk.getMonth(), nk.getDate()) - Date.UTC(2026, 11, 12)) / 864e5);
+  const todayL = dayN >= 0 && dayN < wkIds.length ? wkIds[dayN] : null;
   const cur = todayL || wkIds.find(x => !pathDone(x.id, td)) || READY_ORDER.find(x => x.week >= cw && !pathDone(x.id, td)) || READY_ORDER.find(x => !pathDone(x.id, td)) || READY_ORDER[0];
   let k = 0;
   const units = WEEKS.map((w, wi) => {
