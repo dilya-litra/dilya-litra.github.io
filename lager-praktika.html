@@ -51,7 +51,7 @@ main{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
 .start{text-align:center;padding:48px 28px 40px}
 .start .mascot{width:120px;height:120px}
 .start p.lead{max-width:620px;margin:18px auto 0;font-size:17px;line-height:1.6;color:var(--muted)}
-.rounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:28px;text-align:left}
+.rounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:16px;margin-top:28px;text-align:left}
 .rcard{background:#fff;border:2px solid var(--pink2);border-radius:20px;padding:20px;cursor:pointer;transition:transform .15s,box-shadow .15s;position:relative;overflow:hidden}
 .rcard:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(107,38,51,.12)}
 .rcard .strip{position:absolute;left:0;right:0;top:0;height:10px}
@@ -119,6 +119,7 @@ main{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
 .award .chips .chip.got{background:var(--ok);color:#fff}
 
 /* табло */
+aside{position:sticky;top:80px}
 aside .card{padding:22px}
 .board h3{margin:0 0 12px;font-family:var(--serif);font-size:28px;color:var(--ink)}
 .brow{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--pink2)}
@@ -243,7 +244,7 @@ function homeHtml(){
   var h='<div class="card start"><div class="tape tape-stripe" style="left:40px;transform:rotate(-4deg)"></div><div class="tape tape-dots" style="right:40px;transform:rotate(3deg)"></div>';
   h+='<img class="mascot" src="mascot/star.svg" alt="" onerror="this.style.display=\'none\'">';
   h+='<p class="label">лагерь dilya.litra · день 3</p><h1 class="h1">Практика</h1><div class="script" style="font-size:32px;margin-top:8px">Шинель · Мёртвые души · Муму</div>';
-  h+='<p class="lead">'+Q.length+' заданий в формате ЕНТ: один ответ, несколько ответов, порядок событий, соответствие и контекст. Выберите раунд и показывайте задания на экране.</p>';
+  h+='<p class="lead">'+Q.length+' задания в формате ЕНТ: один ответ, несколько ответов, порядок событий, соответствие и контекст. Выберите раунд и показывайте задания на экране.</p>';
   h+='<div class="rounds">';
   ROUNDS.forEach(function(r,ri){
     var idx=[];Q.forEach(function(q,i){if(q.r===ri)idx.push(i)});
