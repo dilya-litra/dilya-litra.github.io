@@ -817,7 +817,7 @@ function confetti(){ return '<div class="confetti" aria-hidden="true">' + Array.
 function drawDuoEnd(win){
   const L = D.L, max = L.max, before = xpTotal();
   if (!win) save(); /* занималась, хоть сердечки и кончились: день в серии засчитан */
-  if (win) { const p = prog(L.id); const first = p.test == null; if (first || D.got > p.test) p.test = D.got; if (D.got === max) (store.perf = store.perf || {})[L.id] = 1; save(); D.xp = xpTotal() - before; sfx('done'); }
+  if (win) { const p = prog(L.id); const first = p.test == null; if (first || D.got > p.test) p.test = D.got; if (D.got === max) (store.perf = store.perf || {})[L.id] = 1; save(); D.xp = xpTotal() - before; sfx('done'); try { siteSyncSoon(300); } catch (e) {} }
   const acc = Math.round(D.right / D.items.length * 100);
   const nxt = READY_ORDER[READY_ORDER.findIndex(x => x.id === L.id) + 1];
   app.innerHTML = `

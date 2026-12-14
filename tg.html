@@ -507,7 +507,9 @@ function syncSoon(ms) {
 function syncNow() {
   if (!canSync() || isStaff() || !S.plan) return;
   clearTimeout(syncT);
-  apiCall('sync', { data: syncData() }).then((r) => {
+  const sd = syncData();
+  try { localStorage.setItem('dilyaSync.v1', JSON.stringify(sd)); } catch (e) {}   // основа для отправки баллов прямо с сайта
+  apiCall('sync', { data: sd }).then((r) => {
     if (r && r.ok && (r.week !== (S.pts || {}).week || r.total !== (S.pts || {}).total)) {
       S.pts = { week: r.week, total: r.total };
       try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}

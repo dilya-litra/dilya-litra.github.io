@@ -544,7 +544,7 @@ function renderRating(){
     <section class="card pagehead">
       ${AVATAR(130, myFrame(), myPose())}
       <div><p class="label">${store.stream ? esc(store.stream) + ' поток' : 'Мой поток'}</p><h1 class="h1">Рейтинг</h1>
-      <p class="lead">Баллы курса твоего потока: за тесты, РТ, пересказы, практики и зачёты. Кто больше всех набрал на этой неделе, у кого самая длинная серия и кто впереди за всё время. Топ-3 недели получают корону и рамку «Королева лиги» 👑</p><a class="btn btn-light" href="#/shop" style="margin-top:10px">🛍️ Магазин за опыт</a></div>
+      <p class="lead">Кубки 🏆 это баллы курса твоего потока. Их дают за тест урока (до 20, считается первая сдача), РТ недели (до 60), пересказы, практики и зачёты (ставит куратор) и +10 за каждые 500 XP. Конспекты и игры дают опыт ⚡, он копится и тоже превращается в кубки. Топ-3 недели получают корону и рамку «Королева лиги» 👑</p><a class="btn btn-light" href="#/shop" style="margin-top:10px">🛍️ Магазин за опыт</a></div>
     </section>
     <div class="card rate">
       <div class="stream rtabs" role="group">${[['week', 'Лига недели'], ['streak', 'Серии'], ['xp', 'За всё время']].map(([k, t]) => `<button type="button" data-rt="${k}" aria-pressed="${mode === k}">${t}</button>`).join('')}</div>
@@ -559,10 +559,10 @@ function loadRating(){
   const T = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData ? Telegram.WebApp : null;
   if (T && CONFIG.panel) {
     if (RATING) drawRating();
-    fetch(CONFIG.panel, { method: 'POST', body: JSON.stringify({ action: 'board', init: T.initData }) }).then(r => r.json()).then(r => {
+    siteSyncNow().catch(() => {}).then(() => fetch(CONFIG.panel, { method: 'POST', body: JSON.stringify({ action: 'board', init: T.initData }) }).then(r => r.json()).then(r => {
       if (r && r.ok) { RATING_PTS = true; RATING = (r.list || []).map(x => ({ name: x.name, me: x.me, weekXp: x.week, xp: x.total, streak: x.me ? streak() : x.streak })); }
       drawRating();
-    }).catch(() => drawRating());
+    })).catch(() => drawRating());
     return;
   }
   if (!(CONFIG.api && store.code)) { RATING = null; drawRating(); return; }
@@ -581,16 +581,22 @@ function drawRating(){
   const list = RATING_PTS ? RATING.map(x => x.me ? Object.assign({}, x, { frame: me.frame, pose: me.pose }) : x) : RATING.map(x => x.me ? Object.assign({}, x, me, { name: x.name }) : x);
   if (!list.some(x => x.me)) list.push(me);
   const key = mode === 'week' ? 'weekXp' : mode === 'streak' ? 'streak' : 'xp';
-  list.sort((a, b) => (b[key] || 0) - (a[key] || 0) || (b.best || 0) - (a.best || 0));
-  const mi = list.findIndex(x => x.me), place = mi + 1, n = list.length;
-  const ahead = mi > 0 ? list[mi - 1] : null, gap = ahead ? (ahead[key] || 0) - (list[mi][key] || 0) : 0;
+  const v = x => x[key] || 0;
+  list.sort((a, b) => v(b) - v(a) || (b.me ? 1 : 0) - (a.me ? 1 : 0) || (b.best || 0) - (a.best || 0));
+  /* одинаковые баллы делят одно место; у кого пока 0, у тех места и медали нет */
+  const placeOf = x => v(x) > 0 ? 1 + list.filter(y => v(y) > v(x)).length : 0;
+  const mi = list.findIndex(x => x.me), mine = list[mi], place = placeOf(mine), n = list.length;
+  const ahead = list.filter(y => v(y) > v(mine)).pop(), gap = ahead ? v(ahead) - v(mine) : 0;
   const unit = mode === 'streak' ? plural(gap + 1, 'день', 'дня', 'дней') : RATING_PTS ? plural(gap + 1, 'балл', 'балла', 'баллов') : 'XP';
-  const sub = place === 1 ? (n > 1 ? 'Ты на первом месте! Держи корону 👑' : 'Пока ты одна в рейтинге')
-    : `До ${place - 1} места: ${mode === 'streak' ? (gap + 1) + ' ' + unit + ' подряд' : (gap + 1) + ' ' + unit}. Ты сможешь!`;
-  const row = (x, i) => `<div class="rrow${x.me ? ' mine' : ''}${i < 3 ? ' top' : ''}"><span class="rp">${i + 1}</span>${AVATAR(44, x.frame, x.pose)}<span class="rn">${esc(x.name)}${x.me ? ' (ты)' : ''}</span><span class="rv">${valTxt(x, mode)}</span></div>`;
+  const zeroTxt = mode === 'streak' ? 'Позанимайся сегодня, и серия начнётся' : mode === 'week' ? 'Сдай тест урока или РТ, и кубки появятся здесь' : 'Сдай первый тест, и кубки появятся здесь';
+  const sub = !place ? zeroTxt : place === 1 ? (n > 1 ? 'Ты на первом месте! Держи корону 👑' : 'Пока ты одна в рейтинге')
+    : `До ${placeOf(ahead)} места: ${mode === 'streak' ? (gap + 1) + ' ' + unit + ' подряд' : (gap + 1) + ' ' + unit}. Ты сможешь!`;
+  const head = !place ? (mode === 'streak' ? 'Серии пока нет' : mode === 'week' ? 'На этой неделе пока 0 🏆' : 'Пока 0 🏆') : `${place} место из ${n}`;
+  const row = x => { const p = placeOf(x); return `<div class="rrow${x.me ? ' mine' : ''}${p && p <= 3 ? ' top' : ''}"><span class="rp">${p || '·'}</span>${AVATAR(44, x.frame, x.pose)}<span class="rn">${esc(x.name)}${x.me ? ' (ты)' : ''}</span><span class="rv">${valTxt(x, mode)}</span></div>`; };
   let rows = list.slice(0, 10).map(row).join('');
-  if (mi >= 10) rows += '<div class="rgap">· · ·</div>' + row(list[mi], mi);
-  box.innerHTML = `<div class="myplace"><span class="num">${place}</span><div><b>${place} место из ${n}</b><span>${esc(sub)}</span></div></div><div class="rlist">${rows}</div>`;
+  if (mi >= 10) rows += '<div class="rgap">· · ·</div>' + row(mine);
+  const note = mode === 'week' ? `<p class="muted" style="margin:0 0 10px;font-size:13px">Лига недели начинается заново каждый понедельник. Все баллы, что ты уже набрала, видно во вкладке «За всё время».</p>` : '';
+  box.innerHTML = `${note}<div class="myplace"><span class="num">${place || '0'}</span><div><b>${head}</b><span>${esc(sub)}</span></div></div><div class="rlist">${rows}</div>`;
 }
 function valTxt(x, mode){ if (RATING_PTS && mode !== 'streak') return '🏆 ' + ((mode === 'week' ? x.weekXp : x.xp) || 0); return mode === 'week' ? (x.weekXp || 0) + ' XP' : mode === 'streak' ? '🔥 ' + (x.streak || 0) : '⚡ ' + (x.xp || 0); }
 function avItems(t){
@@ -746,3 +752,31 @@ headerUser();
 route();
 setTimeout(checkBadges, 1500);
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- баллы курса: сайт сам отправляет тесты и РТ на сервер ----------
+   Раньше результаты уходили только из плана в боте, поэтому тест, сданный на сайте,
+   не попадал в рейтинг, пока ученица не вернется в план. Основа берется из последней
+   отправки плана бота (имя, поток, план), сверху свежие тесты, РТ и опыт сайта. */
+function siteTg(){ try { const P = window.parent && window.parent !== window && window.parent.Telegram ? window.parent : window; const W = P.Telegram && P.Telegram.WebApp; return W && W.initData ? W : null; } catch (e) { const W = window.Telegram && Telegram.WebApp; return W && W.initData ? W : null; } }
+function siteSyncData(){
+  let base = null; try { base = JSON.parse(localStorage.getItem('dilyaSync.v1')); } catch (e) {}
+  if (!base || !base.stream) return null;
+  const L = store.lessons || {}, tests = Object.assign({}, base.tests || {});
+  Object.keys(L).forEach(id => { const l = LESSONS.find(x => x.id === id); if (l && L[id].test != null) tests[id] = [L[id].test, l.max || 29]; });
+  const rt = Object.assign({}, base.rt || {});
+  try { Object.keys(localStorage).forEach(k => { const m = k.match(/^dilyaRT\.v1\.w(\d+)$/); if (!m) return; const x = JSON.parse(localStorage.getItem(k)) || {}; if (x.done) rt[m[1]] = [x.done.pts, x.done.g, x.done.m]; }); } catch (e) {}
+  const hxp = Math.max(0, xpLessons() + (store.bonus || 0) - Object.values(store.fxp || {}).reduce((a, b) => a + (+b || 0), 0));
+  const lim = addDays(today(), -120), days = {};
+  (base.days || []).concat(Object.keys(store.days || {})).forEach(k => { if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= lim) days[k] = 1; });
+  return Object.assign({}, base, { tests, rt, hxp: Math.max(hxp, base.hxp || 0), days: Object.keys(days).sort() });
+}
+var siteSyncT = null, siteSyncSent = '';   // var: рейтинг может открыться раньше, чем дочитается этот файл
+function siteSyncNow(){
+  clearTimeout(siteSyncT); siteSyncT = null;
+  const T = siteTg(), d = T && CONFIG.panel ? siteSyncData() : null;
+  if (!d) return Promise.resolve(null);
+  const body = JSON.stringify(d); if (body === siteSyncSent) return Promise.resolve(null);
+  return fetch(CONFIG.panel, { method: 'POST', body: JSON.stringify({ action: 'sync', init: T.initData, data: d }) }).then(r => r.json()).then(r => { if (r && r.ok) { siteSyncSent = body; try { localStorage.setItem('dilyaSync.v1', body); } catch (e) {} } return r; });
+}
+function siteSyncSoon(ms){ clearTimeout(siteSyncT); siteSyncT = setTimeout(() => siteSyncNow().catch(() => {}), ms == null ? 1500 : ms); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && siteSyncT) siteSyncNow().catch(() => {}); });
