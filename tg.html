@@ -240,7 +240,7 @@ function buildPlan() {
     ids.forEach((id, i) => {
       const dk = dkey(addDays(mon, Math.min(i, 4)));
       const arr = (days[dk] = days[dk] || []);
-      arr.push(id + ':notes', id + ':test');
+      arr.push(id + ':video', id + ':notes', id + ':test');
       if (isProse(lessonById(id))) arr.push(id + ':retell');
     });
   }
@@ -255,7 +255,7 @@ function previewCard() {
     <div style="display:flex;align-items:center;gap:12px"><img src="${M.read}" alt="" style="width:64px;height:64px;object-fit:contain"><div><b style="font-family:var(--serif);font-size:22px;color:var(--ink)">План начнется ${esc(startLabel(S.stream)) || 'скоро'}</b><p class="small" style="margin:2px 0 0;text-align:left">А пока можно всё смотреть: конспекты, тесты и пробники уже открыты 💗</p></div></div>
     <a class="dbtn" href="index.html?nointro=1&st=${encodeURIComponent(S.stream || '')}" style="text-transform:none;letter-spacing:0">🌸 Открыть весь сайт курса</a>
     <p class="lbl" style="margin:4px 0 0">первая неделя</p>
-    ${ids.map((id) => `<div class="task"><div class="tt"><b>${esc(lessonById(id).title)}</b></div><button class="go" data-open="${id}" data-kind="notes">Конспект</button><button class="go" data-open="${id}" data-kind="test">Тест</button></div>`).join('')}
+    ${ids.map((id) => `<div class="task"><div class="tt"><b>${esc(lessonById(id).title)}</b></div>${lessonById(id).video ? `<button class="go" data-open="${id}" data-kind="video">Видео</button>` : ''}<button class="go" data-open="${id}" data-kind="notes">Конспект</button><button class="go" data-open="${id}" data-kind="test">Тест</button></div>`).join('')}
   </div>`;
 }
 function refreshPlan() { S.plan = S.stream ? buildPlan() : null; }
@@ -307,7 +307,7 @@ function mergeSite() {
   Object.values(S.plan.days).forEach((arr) => arr.forEach((t) => {
     const [id, k] = t.split(':'); const p = L[id];
     if (!p || S.done[t]) return;
-    if ((k === 'notes' && p.notes) || (k === 'test' && p.test != null)) { S.done[t] = 1; S.doneAt[t] = dkey(today()); S.xp += 10; ch = true; }
+    if ((k === 'video' && p.video) || (k === 'notes' && p.notes) || (k === 'test' && p.test != null)) { S.done[t] = 1; S.doneAt[t] = dkey(today()); S.xp += 10; ch = true; }
   }));
   return ch;
 }
