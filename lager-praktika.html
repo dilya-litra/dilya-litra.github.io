@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Практика лагеря · dilya.litra</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#6B2633">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Marck+Script&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#FBF8F4; --pink:#F6E7E5; --pink2:#EFD8D6; --rose:#F2D3D4; --rose2:#D69AA3;
+  --burg:#6B2633; --burg2:#7E2B37; --brown:#7B5848; --ink:#2E1D1B; --text:#3E2A27; --muted:#6E5A55; --label:#8A5A50;
+  --ok:#3F6B47; --okbg:#E6F0E4; --bad:#A3303F; --badbg:#F8E1E3;
+  --serif:'Cormorant Garamond',Georgia,serif; --script:'Marck Script',cursive; --sans:'Manrope',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--sans);color:var(--text);background:repeating-linear-gradient(90deg,var(--pink2) 0 40px,var(--pink) 40px 80px);min-height:100vh;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+header{background:var(--cream);border-bottom:1px solid #EBD3D1;position:sticky;top:0;z-index:10}
+.nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 20px;max-width:1280px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;cursor:pointer}
+.logo img{width:38px;height:38px;border-radius:50%;object-fit:cover}
+.logo b{font-family:var(--serif);font-weight:700;font-size:28px;letter-spacing:.03em;color:var(--burg)}
+.logo span{font-family:var(--script);font-size:22px;color:#B5606C}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.tbtn{border:none;background:var(--rose);color:var(--burg);font-weight:700;font-size:14px;padding:10px 16px;border-radius:999px}
+.tbtn:hover{background:#ecc3c5}
+.tbtn.on{background:var(--burg);color:var(--cream)}
+main{max-width:1280px;margin:0 auto;padding:24px 20px 60px}
+.layout{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start}
+.layout.noboard{grid-template-columns:1fr}
+.layout.noboard aside{display:none}
+.card{background:var(--cream);border-radius:24px;padding:28px;position:relative;box-shadow:0 10px 40px rgba(107,38,51,.08)}
+.tape{position:absolute;height:30px;width:120px;top:-14px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.tape-stripe{background:repeating-linear-gradient(90deg,#E3B9B9 0 12px,#F6E5E2 12px 24px)}
+.tape-burg{background:repeating-linear-gradient(90deg,var(--burg2) 0 10px,#B87A80 10px 20px)}
+.tape-dots{background-color:var(--rose2);background-image:radial-gradient(circle,var(--burg2) 3px,transparent 3.5px);background-size:22px 16px}
+.label{margin:0;font-size:12px;font-weight:700;letter-spacing:.16em;color:var(--label);text-transform:uppercase}
+.h1{margin:6px 0 0;font-family:var(--serif);font-weight:700;line-height:1;color:var(--ink);font-size:clamp(40px,7vw,72px)}
+.script{font-family:var(--script);color:var(--burg2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;padding:14px 26px;border-radius:999px;font-weight:700;font-size:16px;min-height:50px}
+.btn-dark{background:var(--burg);color:var(--cream)} .btn-dark:hover{background:#561d28}
+.btn-light{background:var(--rose);color:var(--burg)} .btn-light:hover{background:#ecc3c5}
+.btn:disabled{opacity:.45;cursor:default}
+
+/* старт */
+.start{text-align:center;padding:48px 28px 40px}
+.start .mascot{width:120px;height:120px}
+.start p.lead{max-width:620px;margin:18px auto 0;font-size:17px;line-height:1.6;color:var(--muted)}
+.rounds{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:28px;text-align:left}
+.rcard{background:#fff;border:2px solid var(--pink2);border-radius:20px;padding:20px;cursor:pointer;transition:transform .15s,box-shadow .15s;position:relative;overflow:hidden}
+.rcard:hover{transform:translateY(-3px);box-shadow:0 10px 26px rgba(107,38,51,.12)}
+.rcard .strip{position:absolute;left:0;right:0;top:0;height:10px}
+.rcard h3{margin:8px 0 2px;font-family:var(--serif);font-size:28px;color:var(--ink);line-height:1.1}
+.rcard p{margin:0;color:var(--muted);font-size:14px}
+.rcard .prog{margin-top:12px;font-size:13px;font-weight:700;color:var(--label)}
+.players{margin:30px auto 0;max-width:680px;text-align:left}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.addrow input{flex:1;border:2px solid var(--pink2);border-radius:999px;padding:12px 18px;font:inherit;font-size:16px;background:#fff;color:var(--text);outline:none}
+.addrow input:focus{border-color:var(--rose2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--pink);border-radius:999px;padding:8px 8px 8px 16px;font-weight:700;color:var(--burg)}
+.chip button{border:none;background:var(--rose);color:var(--burg);width:26px;height:26px;border-radius:50%;font-weight:800;line-height:1}
+.hint{font-size:14px;color:var(--muted);line-height:1.5}
+
+/* вопрос */
+.qtop{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+.qtop .work{font-family:var(--serif);font-weight:700;font-size:24px;color:var(--burg)}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{background:var(--pink);color:var(--label);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:7px 12px;border-radius:999px}
+.badge.pts{background:var(--burg);color:var(--cream)}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 6px}
+.dot{width:30px;height:30px;border-radius:50%;border:none;background:var(--pink);color:var(--label);font-weight:800;font-size:12px}
+.dot.done{background:var(--rose2);color:#fff}
+.dot.cur{background:var(--burg);color:var(--cream)}
+.ctx{margin:18px 0 0;padding:18px 22px;background:#fff;border-left:6px solid var(--rose2);border-radius:14px;font-family:var(--serif);font-size:23px;line-height:1.45;color:var(--ink)}
+.qtext{margin:20px 0 6px;font-family:var(--serif);font-weight:700;font-size:clamp(26px,3.2vw,36px);line-height:1.2;color:var(--ink)}
+.qhelp{margin:0 0 16px;font-size:14px;color:var(--muted)}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;text-align:left;width:100%;border:2px solid var(--pink2);background:#fff;border-radius:16px;padding:14px 18px;font-size:19px;color:var(--text);transition:border-color .12s,background .12s}
+.opt:hover{border-color:var(--rose2)}
+.opt .let{flex:none;width:38px;height:38px;border-radius:50%;background:var(--pink);color:var(--burg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+.opt.sel{border-color:var(--burg);background:#FFF4F3}
+.opt.sel .let{background:var(--burg);color:var(--cream)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}
+.opt.right .let{background:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opt.wrong .let{background:var(--bad);color:#fff}
+.opt .num{margin-left:auto;flex:none;min-width:34px;height:34px;border-radius:10px;background:var(--pink);color:var(--burg);display:flex;align-items:center;justify-content:center;font-weight:800}
+.opt .num.set{background:var(--burg);color:var(--cream)}
+.opt .num.good{background:var(--ok);color:#fff}
+.opt .num.badn{background:var(--bad);color:#fff}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.mcol h4{margin:0 0 8px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--label)}
+.mrow{background:#fff;border:2px solid var(--pink2);border-radius:16px;padding:12px 14px;margin-bottom:10px;font-size:18px}
+.mrow.right{border-color:var(--ok);background:var(--okbg)}
+.mrow.wrong{border-color:var(--bad);background:var(--badbg)}
+.mrow .t{display:flex;gap:10px;align-items:flex-start}
+.mrow .n{flex:none;width:32px;height:32px;border-radius:50%;background:var(--burg);color:var(--cream);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.mrow .r{flex:none;width:32px;height:32px;border-radius:50%;background:var(--pink);color:var(--burg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+.picks{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;padding-left:42px}
+.pk{width:36px;height:36px;border-radius:10px;border:2px solid var(--pink2);background:var(--cream);color:var(--burg);font-weight:800}
+.pk.on{background:var(--burg);border-color:var(--burg);color:var(--cream)}
+.pk.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.ans{margin-top:20px;padding:18px 22px;border-radius:16px;background:var(--okbg);color:#244a2c;font-size:17px;line-height:1.55}
+.ans b{color:var(--ok)}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+.ctrl .sp{flex:1}
+.timer{display:flex;align-items:center;gap:6px}
+.tval{min-width:74px;text-align:center;font-family:var(--serif);font-weight:700;font-size:34px;color:var(--burg)}
+.tval.low{color:var(--bad)}
+.award{margin-top:18px;padding:16px 18px;border:2px dashed var(--rose2);border-radius:16px}
+.award p{margin:0 0 10px;font-weight:700;color:var(--burg)}
+.award .chips .chip{padding:10px 16px;cursor:pointer;border:2px solid transparent}
+.award .chips .chip.got{background:var(--ok);color:#fff}
+
+/* табло */
+aside .card{padding:22px}
+.board h3{margin:0 0 12px;font-family:var(--serif);font-size:28px;color:var(--ink)}
+.brow{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--pink2)}
+.brow .pl{flex:none;width:28px;height:28px;border-radius:50%;background:var(--pink);color:var(--burg);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.brow.r1 .pl{background:#E9C46A;color:#5a3d00}
+.brow.r2 .pl{background:#CFCFD6;color:#3d3d46}
+.brow.r3 .pl{background:#D9A27A;color:#4a2a12}
+.brow .nm{flex:1;font-weight:700}
+.brow .sc{font-family:var(--serif);font-weight:700;font-size:26px;color:var(--burg)}
+.picker{margin-top:16px;text-align:center}
+.picked{margin-top:10px;font-family:var(--script);font-size:34px;color:var(--burg2);min-height:42px}
+
+/* итоги */
+.final{text-align:center;padding:44px 28px}
+.podium{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin:30px 0 10px}
+.pod{width:170px;border-radius:18px 18px 0 0;padding:16px 10px;color:var(--cream);background:var(--burg)}
+.pod .nm{font-weight:800;font-size:18px}
+.pod .sc{font-family:var(--serif);font-size:40px;font-weight:700}
+.pod.p1{height:210px;background:var(--burg)}
+.pod.p2{height:170px;background:var(--burg2)}
+.pod.p3{height:140px;background:#9C4652}
+.rest{max-width:520px;margin:20px auto 0;text-align:left}
+canvas#conf{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+@media (max-width:900px){.layout{grid-template-columns:1fr}.match{grid-template-columns:1fr}.opt{font-size:17px}}
+</style>
+</head>
+<body>
+<header><div class="nav">
+  <a class="logo" onclick="go('home')"><img src="logo.jpg" alt=""><b>dilya.litra</b><span>практика лагеря</span></a>
+  <div class="tools">
+    <button class="tbtn" onclick="go('home')">Раунды</button>
+    <button class="tbtn" id="bBoard" onclick="toggleBoard()">Табло</button>
+    <button class="tbtn" onclick="go('final')">Итоги</button>
+    <button class="tbtn" onclick="fs()">Во весь экран</button>
+  </div>
+</div></header>
+<main><div class="layout" id="layout">
+  <section id="view"></section>
+  <aside><div class="card board" id="board"></div></aside>
+</div></main>
+<canvas id="conf"></canvas>
+
+<script>
+/* ===== Задания: строго по конспектам лагеря ===== */
+var ROUNDS=[
+ {title:'Шинель',author:'Н.В. Гоголь',tape:'tape-stripe',strip:'repeating-linear-gradient(90deg,#E3B9B9 0 12px,#F6E5E2 12px 24px)'},
+ {title:'Мёртвые души',author:'Н.В. Гоголь',tape:'tape-burg',strip:'repeating-linear-gradient(90deg,#7E2B37 0 10px,#B87A80 10px 20px)'},
+ {title:'Муму',author:'И.С. Тургенев',tape:'tape-dots',strip:'#D69AA3'},
+ {title:'Финал: три произведения',author:'Шинель · Мёртвые души · Муму',tape:'tape-stripe',strip:'linear-gradient(90deg,#E3B9B9,#7E2B37,#D69AA3)'}
+];
+var Q=[
+/* ---- Шинель ---- */
+{r:0,t:'one',q:'В какой цикл входит повесть «Шинель»?',o:['«Миргород»','«Петербургские повести»','«Вечера на хуторе близ Диканьки»','«Записки охотника»','«Повести Белкина»'],a:1,e:'«Шинель» входит в «Петербургские повести» вместе с «Невским проспектом», «Носом», «Портретом» и «Записками сумасшедшего». Их объединяет образ холодного, равнодушного Петербурга.'},
+{r:0,t:'one',q:'Какой чин был у Акакия Акакиевича?',o:['Коллежский советник','Статский советник','Титулярный советник','Коллежский секретарь','Коллежский асессор'],a:2,e:'Акакий Акакиевич - «вечный титулярный советник». Коллежский советник - это чин Чичикова, коллежская секретарша - Коробочка.'},
+{r:0,t:'one',ctx:'«Нет, лучше дайте я перепишу что-нибудь».',q:'В какой ситуации Акакий Акакиевич произносит эти слова?',o:['Когда Петрович отказывается чинить старую шинель','Когда ему предложили работу посложнее: переменить заглавный титул и глаголы из первого лица в третье','Когда сослуживцы сыплют ему на голову бумажки','Когда «значительное лицо» распекает его','Когда директор выдаёт ему наградные'],a:1,e:'Ему поручили работу сложнее переписывания, он вспотел и попросил вернуть привычное дело. Переписывание для него - «свой разнообразный и приятный мир».'},
+{r:0,t:'order',q:'Расставьте события повести в правильном порядке.',o:['Петрович отказывается чинить «капот»','Акакий Акакиевич копит деньги на новую шинель','Вечеринка у помощника столоначальника','Ограбление на пустынной площади','Визит к «значительному лицу»','Призрак у Калинкина моста срывает шинели'],e:'Композиция: жизнь до шинели, мечта о шинели, короткое счастье, ограбление, унижение у «значительного лица», смерть и фантастический эпилог с призраком.'},
+{r:0,t:'many',q:'Как Акакий Акакиевич копил деньги на новую шинель? (верных ответов от 1 до 3)',o:['Перестал пить чай по вечерам','Занял денег у сослуживцев','Не зажигал свечей по вечерам','Продал старую шинель Петровичу','Ходил по улицам на цыпочках, чтобы не стереть подмётки'],a:[0,2,4],e:'Ещё он реже отдавал бельё прачке. Половина денег у него уже была: он откладывал с каждого рубля по грошу. Остальное помогли закрыть наградные - шестьдесят рублей.'},
+{r:0,t:'match',q:'Соотнесите образ-деталь и его значение.',L:['«Капот»','Табакерка с генералом без лица','Мороз','Призрак','Фамилия Башмачкин'],R:['Бедность и униженность героя','Власть без человеческого лица','Холодный, равнодушный Петербург','Возмездие, бунт «маленького человека»','Приниженность (от слова «башмак»)'],e:'Генерал без лица на табакерке - намёк на «значительное лицо», у которого нет даже имени: он не человек, а должность.'},
+{r:0,t:'one',q:'Какой мех купили на воротник новой шинели?',o:['Куницу','Соболя','Кошку, которую издали можно было принять за куницу','Бобра','Песца'],a:2,e:'«Кошку выбрали самую лучшую, которую издали можно было всегда принять за куницу». Смешная деталь, в которой видна бедность героя.'},
+{r:0,t:'one',q:'Где, по слухам, по ночам являлся мертвец в виде чиновника?',o:['У Аничкова моста','На Невском проспекте','У Калинкина моста','У Исаакиевского собора','На Сенной площади'],a:2,e:'Мертвец у Калинкина моста сдирал шинели со всех, «не разбирая чина и звания», пока не сорвал шинель со «значительного лица».'},
+{r:0,t:'one',q:'Кому приписывают фразу «Все мы вышли из гоголевской „Шинели“»?',o:['В.Г. Белинскому','Ф.М. Достоевскому','И.С. Тургеневу','А.С. Пушкину','Н.А. Некрасову'],a:1,e:'Фразу приписывают Достоевскому (её привёл французский критик Э.-М. де Вогюэ). Смысл: «Шинель» открыла тему «маленького человека» и сострадания к нему. Герой Достоевского Макар Девушкин читает «Шинель» в «Бедных людях».'},
+/* ---- Мёртвые души ---- */
+{r:1,t:'one',q:'Кто подсказал Гоголю сюжет «Мёртвых душ»?',o:['В.Г. Белинский','А.С. Пушкин','К.С. Аксаков','П.В. Анненков','В.А. Жуковский'],a:1,e:'Сюжет, как и сюжет «Ревизора», подсказал Пушкин. Услышав первые главы, он сказал: «Боже, как грустна наша Россия!»'},
+{r:1,t:'one',q:'По образцу какого произведения Гоголь задумал поэму в трёх томах?',o:['«Илиады» Гомера','«Божественной комедии» Данте','«Фауста» Гёте','«Дон Кихота» Сервантеса','«Энеиды» Вергилия'],a:1,e:'Первый том - «Ад» (страшная правда о пороках), второй - «Чистилище», третий - «Рай». Написан и опубликован был только первый том, второй Гоголь сжёг в 1852 году.'},
+{r:1,t:'order',q:'Расставьте помещиков в том порядке, в котором Чичиков их посещает.',o:['Манилов','Коробочка','Ноздрёв','Собакевич','Плюшкин'],e:'Каждый следующий помещик «пошлее» предыдущего: это ступени нравственного падения, омертвения души.'},
+{r:1,t:'match',q:'Соотнесите помещика и деталь, которая его характеризует.',L:['Манилов','Коробочка','Ноздрёв','Собакевич','Плюшкин'],R:['Книжка с закладкой на 14-й странице','Деньжонки в пёстрых мешочках','Вечно вырванная одна бакенбарда','Мебель, говорящая «и я тоже Собакевич!»','Засохший лимон и рюмка с мухами'],e:'Приём Гоголя: вещи похожи на хозяина. Каждая «помещичья» глава строится по схеме: усадьба, интерьер, портрет, обед, торг.'},
+{r:1,t:'match',q:'Соотнесите помещика и то, как он отдал мёртвые души.',L:['Манилов','Коробочка','Ноздрёв','Собакевич','Плюшкин'],R:['Даром, ещё и купчую взял на себя','За пятнадцать рублей ассигнациями','Не продал, сделка сорвалась','По два с половиной рубля за душу','Умерших отдал, беглых продал по 32 копейки'],e:'Собакевич торговался крепче всех и ещё подсунул в список женщину - Елизавету Воробей.'},
+{r:1,t:'one',ctx:'«Угождай учителям и начальникам… а больше всего береги и копи копейку: эта вещь надёжнее всего на свете».',q:'Кому принадлежит это наставление?',o:['Манилову','Отцу Чичикова','Учителю Чичикова','Плюшкину','Собакевичу'],a:1,e:'Это завет отца, который отдавал Павлушу в училище. Он стал главным правилом жизни Чичикова.'},
+{r:1,t:'many',q:'Кем считали Чичикова чиновники губернского города? (верных ответов от 1 до 3)',o:['Делателем фальшивых ассигнаций','Переодетым ревизором из Петербурга','Переодетым Наполеоном','Капитаном Копейкиным','Беглым каторжником'],a:[0,2,3],e:'Версию про Копейкина отбросили: у Копейкина нет руки и ноги, а у Чичикова есть. Две дамы ещё сочинили, что он хочет увезти губернаторскую дочку.'},
+{r:1,t:'one',q:'Кто рассказал «Повесть о капитане Копейкине»?',o:['Прокурор','Губернатор','Почтмейстер','Полицеймейстер','Ноздрёв'],a:2,e:'Почтмейстер уверял, что Чичиков и есть капитан Копейкин, герой войны 1812 года, обиженный властями.'},
+{r:1,t:'one',q:'Под каким заглавием цензура разрешила выпустить поэму в 1842 году?',o:['«Мёртвые души»','«Похождения Чичикова, или Мёртвые души»','«Приключения Чичикова»','«Ревизские души»','«Поэма о Чичикове»'],a:1,e:'Цензура не пропускала «Мёртвые души»: душа бессмертна. На обложке, которую нарисовал сам Гоголь, «Мёртвые души» и «поэма» выделены крупно.'},
+/* ---- Муму ---- */
+{r:2,t:'one',q:'Где и когда Тургенев написал «Муму»?',o:['В Спасском-Лутовинове, в 1847 году','Под арестом в Петербурге, в 1852 году','В Москве, в 1854 году','В Париже, в 1856 году','В Берлине, в 1840 году'],a:1,e:'Тургенева посадили под арест на месяц за некролог о Гоголе. Там он и написал «Муму». Напечатан рассказ в 1854 году в «Современнике».'},
+{r:2,t:'one',q:'Кто стал прообразом барыни?',o:['Тётя Тургенева','Мать Тургенева, Варвара Петровна','Полина Виардо','Соседка-помещица из Орла','Барыня из «Записок охотника»'],a:1,e:'Мать писателя была властной и жестокой помещицей. Прототип Герасима - её глухонемой дворник Андрей по прозвищу Немой. Но реальный Андрей, в отличие от Герасима, остался служить барыне.'},
+{r:2,t:'order',q:'Расставьте события рассказа в правильном порядке.',o:['Барыня привозит Герасима из деревни в Москву','Татьяну выдают за башмачника Капитона','Герасим дарит Татьяне на прощание красный платок','Герасим спасает тонущего щенка','Лакей Степан продаёт Муму в Охотном ряду','Герасим уходит пешком в родную деревню'],e:'Две сюжетные линии: любовь Герасима к Татьяне и история Муму. Щенка он нашёл в тот же день, когда проводил Татьяну.'},
+{r:2,t:'match',q:'Соотнесите героя и его роль в рассказе.',L:['Гаврила Андреич','Капитон Климов','Степан','Татьяна','Любовь Любимовна'],R:['Дворецкий, придумал обман с «пьяной» Татьяной','Башмачник, «горький пьяница»','Лакей, тайком продал Муму','Прачка, робкая и кроткая','Компаньонка барыни, приживалка'],e:'Гаврила боялся Герасима и знал, что тот терпеть не может пьяных. Поэтому велел Татьяне притвориться пьяной и пройти мимо дворника.'},
+{r:2,t:'many',q:'Что сделал Герасим в последний день Муму? (верных ответов от 1 до 3)',o:['Надел праздничный кафтан','Отвёл Муму к Татьяне в деревню','Накормил её в трактире щами с мясом','Положил в лодку два кирпича с верёвкой','Попросил у барыни прощения'],a:[0,2,3],e:'Праздничный кафтан - как на торжественное, последнее прощание. Пока Муму ела, по щеке Герасима катилась слеза.'},
+{r:2,t:'one',q:'Что Герасим подарил Татьяне, когда она уезжала из Москвы?',o:['Пряничного петушка','Красный бумажный платок','Деревянную шкатулку','Серебряное колечко','Сапожки'],a:1,e:'Красный платок он купил для неё ещё год назад. Пряничного петушка он дарил раньше, когда ухаживал за ней. Платок - знак любви и прощания с надеждой на счастье.'},
+{r:2,t:'one',q:'Тургенев называет Герасима «немой дворник», «глухонемой», «богатырь». Как называется этот приём?',o:['Антитеза','Перифраз','Олицетворение','Эпитет','Метафора'],a:1,e:'Перифраз - замена слова или имени описательным оборотом, который указывает на существенные признаки, качества, особенности.'},
+{r:2,t:'one',ctx:'В Москве Герасим тоскует, как молодой здоровый бык, которого «вывели из поля, где сочная трава росла ему по брюхо», и поставили на вагон железной дороги.',q:'Что передаёт это сравнение?',o:['Гнев Герасима на барыню','Тоску Герасима, привыкшего к полю, по деревенской воле','Страх Герасима перед дворней','Радость от переезда в город','Любовь Герасима к Татьяне'],a:1,e:'В городе ему тесно. А уходя из Москвы, он шагает бодро и широко: от неволи к свободе.'},
+{r:2,t:'one',q:'Что является кульминацией рассказа?',o:['Барыня решает женить Капитона на Татьяне','Герасим спасает щенка','Степан продаёт Муму','Герасим топит Муму','Герасим уходит в деревню'],a:3,e:'Завязка - решение барыни женить Капитона на Татьяне. Кульминация - гибель Муму. Развязка - самовольный уход Герасима в деревню.'},
+/* ---- Финал ---- */
+{r:3,t:'match',q:'Соотнесите слова и того, кто их произносит.',L:['«Оставьте меня, зачем вы меня обижаете?»','«Никак нельзя поправить: худой гардероб!»','«Один там только и есть порядочный человек: прокурор; да и тот, если сказать правду, свинья»','«Боже, как грустна наша Россия!»','«А ведь шинель-то моя!»'],R:['Акакий Акакиевич','Петрович','Собакевич','Пушкин, услышав первые главы «Мёртвых душ»','Грабитель на площади'],e:'В словах Акакия Акакиевича молодой чиновник услышал «Я брат твой» и всю жизнь потом вздрагивал, видя бесчеловечность.'},
+{r:3,t:'many',q:'Каких героев унижает или губит власть (начальство, барыня)? (верных ответов от 1 до 3)',o:['Акакия Акакиевича','Ноздрёва','Капитана Копейкина','Герасима','Собакевича'],a:[0,2,3],e:'Акакия Акакиевича губит «значительное лицо», Копейкину отказывает вельможа, Герасима ломает самодурство барыни. Все трое потом по-своему бунтуют: призрак, разбойник, уход в деревню.'},
+{r:3,t:'one',q:'В каком году вышли и «Шинель», и первый том «Мёртвых душ»?',o:['1836','1842','1847','1852','1854'],a:1,e:'Оба произведения Гоголя вышли в 1842 году. А «Муму» написана в 1852 году, напечатана в 1854.'},
+{r:3,t:'one',q:'Кто из писателей ещё в юности дал «аннибаловскую клятву» всю жизнь бороться с крепостным правом?',o:['Н.В. Гоголь','И.С. Тургенев','А.С. Пушкин','Ф.М. Достоевский','В.Г. Белинский'],a:1,e:'Это Тургенев. «Муму» цензура сочла опасной: рассказ вызывает сострадание к крепостным.'},
+{r:3,t:'one',q:'Кто в «Мёртвых душах» умер от страха перед слухами о Чичикове?',o:['Губернатор','Почтмейстер','Прокурор','Председатель палаты','Полицеймейстер'],a:2,e:'«Тогда только с соболезнованием узнали, что у покойника была, точно, душа».'}
+];
+var PTS={one:1,many:2,order:2,match:2};
+var TNAME={one:'один ответ',many:'несколько ответов',order:'порядок',match:'соответствие'};
+var LET=['A','B','C','D','E','F'];
+var NUMS=['1','2','3','4','5','6'];
+
+/* ===== состояние ===== */
+var KEY='dilyaLagerPraktika.v1';
+var S={players:[],aw:{},seen:{},cur:0,board:true};
+try{var s0=JSON.parse(localStorage.getItem(KEY));if(s0&&s0.players)S=Object.assign(S,s0)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+var view='home',sel=null,shown=false,timerId=null,tleft=0;
+
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function rng(seed){return function(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648}}
+function perm(n,seed,diff){var a=[],i;for(i=0;i<n;i++)a.push(i);var r=rng(seed*97+13);for(i=n-1;i>0;i--){var j=Math.floor(r()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}
+  if(diff){var same=true;for(i=0;i<n;i++)if(a[i]!==i){same=false;break}if(same){a.push(a.shift())}}return a}
+function score(p){var s=0;for(var k in S.aw){if(S.aw[k].indexOf(p)>=0)s+=PTS[Q[k].t]}return s}
+function ranking(){return S.players.map(function(p){return{p:p,s:score(p)}}).sort(function(a,b){return b.s-a.s})}
+
+/* ===== экраны ===== */
+function go(v,i){stopTimer();view=v;if(typeof i==='number'){S.cur=i;}sel=null;shown=false;save();render();window.scrollTo(0,0)}
+function render(){
+  document.getElementById('layout').className='layout'+(S.board?'':' noboard');
+  document.getElementById('bBoard').className='tbtn'+(S.board?' on':'');
+  var v=document.getElementById('view');
+  if(view==='home')v.innerHTML=homeHtml();
+  else if(view==='q')v.innerHTML=qHtml();
+  else v.innerHTML=finalHtml();
+  renderBoard();
+  if(view==='final')confetti();
+}
+function homeHtml(){
+  var h='<div class="card start"><div class="tape tape-stripe" style="left:40px;transform:rotate(-4deg)"></div><div class="tape tape-dots" style="right:40px;transform:rotate(3deg)"></div>';
+  h+='<img class="mascot" src="mascot/star.svg" alt="" onerror="this.style.display=\'none\'">';
+  h+='<p class="label">лагерь dilya.litra · день 3</p><h1 class="h1">Практика</h1><div class="script" style="font-size:32px;margin-top:8px">Шинель · Мёртвые души · Муму</div>';
+  h+='<p class="lead">'+Q.length+' заданий в формате ЕНТ: один ответ, несколько ответов, порядок событий, соответствие и контекст. Выберите раунд и показывайте задания на экране.</p>';
+  h+='<div class="rounds">';
+  ROUNDS.forEach(function(r,ri){
+    var idx=[];Q.forEach(function(q,i){if(q.r===ri)idx.push(i)});
+    var done=idx.filter(function(i){return S.seen[i]}).length;
+    h+='<div class="rcard" onclick="go(\'q\','+idx[0]+')"><div class="strip" style="background:'+r.strip+'"></div><p class="label" style="margin-top:6px">Раунд '+(ri+1)+'</p><h3>'+esc(r.title)+'</h3><p>'+esc(r.author)+'</p><div class="prog">'+done+' из '+idx.length+' заданий</div></div>';
+  });
+  h+='</div>';
+  h+='<div class="players"><p class="label">Участницы или команды</p>';
+  h+='<div class="addrow"><input id="pname" placeholder="Имя участницы или название команды" maxlength="30" onkeydown="if(event.key===\'Enter\')addP()"><button class="btn btn-dark" onclick="addP()">Добавить</button></div>';
+  h+='<div class="chips">'+S.players.map(function(p,i){return '<span class="chip">'+esc(p)+'<button title="Убрать" onclick="delP('+i+')">×</button></span>'}).join('')+'</div>';
+  h+='<p class="hint" style="margin-top:12px">Если добавить участниц, после каждого ответа можно отметить, кто ответил верно, и табло посчитает баллы: 1 балл за задание с одним ответом, 2 балла за несколько ответов, порядок и соответствие. Можно играть и без табло. Прогресс сохраняется в этом браузере.</p>';
+  h+='<div class="btns" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn btn-dark" onclick="go(\'q\',0)">Начать с первого задания</button><button class="btn btn-light" onclick="resetAll()">Начать заново</button></div>';
+  h+='</div></div>';
+  return h;
+}
+function addP(){var el=document.getElementById('pname');var n=(el.value||'').trim();if(!n)return;if(S.players.indexOf(n)<0)S.players.push(n);save();render();setTimeout(function(){var e=document.getElementById('pname');if(e)e.focus()},0)}
+function delP(i){var p=S.players[i];if(!confirm('Убрать «'+p+'» из табло?'))return;S.players.splice(i,1);for(var k in S.aw){S.aw[k]=S.aw[k].filter(function(x){return x!==p})}save();render()}
+function resetAll(){if(!confirm('Обнулить табло и отметки о пройденных заданиях? Имена участниц останутся.'))return;S.aw={};S.seen={};S.cur=0;save();render()}
+
+function qHtml(){
+  var i=S.cur,q=Q[i],r=ROUNDS[q.r];
+  if(sel===null)sel=initSel(q);
+  var h='<div class="card"><div class="tape '+r.tape+'" style="left:36px;transform:rotate(-3deg)"></div>';
+  h+='<div class="qtop"><div><p class="label">Раунд '+(q.r+1)+'</p><div class="work">'+esc(r.title)+'</div></div><div class="badges"><span class="badge">Задание '+(i+1)+' из '+Q.length+'</span><span class="badge">'+TNAME[q.t]+'</span><span class="badge pts">'+PTS[q.t]+' '+(PTS[q.t]===1?'балл':'балла')+'</span></div></div>';
+  h+='<div class="dots">';Q.forEach(function(qq,j){if(qq.r!==q.r)return;h+='<button class="dot'+(j===i?' cur':(S.seen[j]?' done':''))+'" onclick="go(\'q\','+j+')">'+(j+1)+'</button>'});h+='</div>';
+  if(q.ctx)h+='<div class="ctx">'+esc(q.ctx)+'</div>';
+  h+='<div class="qtext">'+esc(q.q)+'</div>';
+  var help={one:'Выберите один вариант.',many:'Выберите все верные варианты.',order:'Нажимайте на события по порядку: первое, второе и так далее. Повторное нажатие убирает номер.',match:'Для каждой строки слева выберите букву из правого столбца.'}[q.t];
+  h+='<p class="qhelp">'+help+'</p>';
+  h+=bodyHtml(q,i);
+  if(shown)h+='<div class="ans"><b>Ответ: </b>'+answerText(q,i)+'<br>'+esc(q.e)+'</div>';
+  h+='<div class="ctrl">';
+  h+='<button class="btn btn-light" '+(i===0?'disabled':'')+' onclick="go(\'q\','+(i-1)+')">Назад</button>';
+  h+=shown?'<button class="btn btn-light" onclick="hideAns()">Скрыть ответ</button>':'<button class="btn btn-dark" onclick="showAns()">Показать ответ</button>';
+  h+='<span class="sp"></span><div class="timer"><button class="tbtn" onclick="startTimer(30)">30 с</button><button class="tbtn" onclick="startTimer(60)">60 с</button><span class="tval" id="tval">'+(timerId?fmt(tleft):'')+'</span></div><span class="sp"></span>';
+  h+=i<Q.length-1?'<button class="btn btn-dark" onclick="next()">Дальше</button>':'<button class="btn btn-dark" onclick="go(\'final\')">К итогам</button>';
+  h+='</div>';
+  if(shown&&S.players.length){
+    var got=S.aw[i]||[];
+    h+='<div class="award"><p>Кто ответил верно? (+'+PTS[q.t]+')</p><div class="chips">'+S.players.map(function(p,pi){return '<span class="chip'+(got.indexOf(p)>=0?' got':'')+'" onclick="award('+pi+')">'+esc(p)+'</span>'}).join('')+'</div></div>';
+  }
+  h+='</div>';
+  return h;
+}
+function initSel(q){if(q.t==='one')return -1;if(q.t==='many')return [];if(q.t==='order')return [];return q.L.map(function(){return -1})}
+function bodyHtml(q,i){
+  var h='',k;
+  if(q.t==='one'||q.t==='many'){
+    var P=perm(q.o.length,i+1,false);
+    h+='<div class="opts">';
+    P.forEach(function(oi,pos){
+      var isSel=q.t==='one'?sel===oi:sel.indexOf(oi)>=0;
+      var right=q.t==='one'?oi===q.a:q.a.indexOf(oi)>=0;
+      var cls='opt';
+      if(shown){if(right)cls+=' right';else if(isSel)cls+=' wrong'}else if(isSel)cls+=' sel';
+      h+='<button class="'+cls+'" onclick="pick('+oi+')"><span class="let">'+LET[pos]+'</span><span>'+esc(q.o[oi])+'</span></button>';
+    });
+    h+='</div>';
+  }else if(q.t==='order'){
+    var P2=perm(q.o.length,i+1,true);
+    h+='<div class="opts">';
+    P2.forEach(function(oi,pos){
+      var at=sel.indexOf(oi);var ncls='num';var ntxt=at>=0?(at+1):'';
+      if(shown){ncls+=at===oi?' good':(at>=0?' badn':'');}
+      else if(at>=0)ncls+=' set';
+      var cls='opt'+(shown?(at===oi?' right':''):'');
+      h+='<button class="'+cls+'" onclick="pickOrd('+oi+')"><span class="let">'+LET[pos]+'</span><span>'+esc(q.o[oi])+'</span><span class="'+ncls+'">'+ntxt+(shown&&at!==oi?' <small style="opacity:.8">('+(oi+1)+')</small>':'')+'</span></button>';
+    });
+    h+='</div>';
+  }else{
+    var PR=perm(q.R.length,i+1,true);
+    var posOf={};PR.forEach(function(ri,pos){posOf[ri]=pos});
+    h+='<div class="match"><div class="mcol"><h4>Столбец 1</h4>';
+    q.L.forEach(function(l,li){
+      var chosen=sel[li];var cls='mrow';
+      if(shown&&chosen>=0)cls+=chosen===li?' right':' wrong';
+      h+='<div class="'+cls+'"><div class="t"><span class="n">'+(li+1)+'</span><span>'+esc(l)+'</span></div><div class="picks">';
+      PR.forEach(function(ri,pos){var c='pk';if(shown&&ri===li)c+=' good';else if(chosen===ri)c+=' on';h+='<button class="'+c+'" onclick="pickM('+li+','+ri+')">'+LET[pos]+'</button>'});
+      h+='</div></div>';
+    });
+    h+='</div><div class="mcol"><h4>Столбец 2</h4>';
+    PR.forEach(function(ri,pos){h+='<div class="mrow"><div class="t"><span class="r">'+LET[pos]+'</span><span>'+esc(q.R[ri])+'</span></div></div>'});
+    h+='</div></div>';
+  }
+  return h;
+}
+function answerText(q,i){
+  if(q.t==='one'){var P=perm(q.o.length,i+1,false);return LET[P.indexOf(q.a)]+') '+esc(q.o[q.a])}
+  if(q.t==='many'){var P1=perm(q.o.length,i+1,false);return q.a.map(function(a){return P1.indexOf(a)}).sort().map(function(p){return LET[p]}).join(', ')}
+  if(q.t==='order'){var P2=perm(q.o.length,i+1,true);return q.o.map(function(_,oi){return LET[P2.indexOf(oi)]}).join(' → ')}
+  var PR=perm(q.R.length,i+1,true);return q.L.map(function(_,li){return (li+1)+LET[PR.indexOf(li)]}).join(', ')
+}
+function pick(oi){if(shown)return;var q=Q[S.cur];if(q.t==='one')sel=sel===oi?-1:oi;else{var k=sel.indexOf(oi);if(k>=0)sel.splice(k,1);else sel.push(oi)}render()}
+function pickOrd(oi){if(shown)return;var k=sel.indexOf(oi);if(k>=0)sel.splice(k,1);else sel.push(oi);render()}
+function pickM(li,ri){if(shown)return;sel[li]=sel[li]===ri?-1:ri;render()}
+function showAns(){shown=true;S.seen[S.cur]=1;stopTimer();save();render()}
+function hideAns(){shown=false;render()}
+function next(){go('q',S.cur+1)}
+function award(pi){var p=S.players[pi];var a=S.aw[S.cur]||[];var k=a.indexOf(p);if(k>=0)a.splice(k,1);else a.push(p);S.aw[S.cur]=a;save();render()}
+
+/* ===== таймер ===== */
+function fmt(t){return '0:'+(t<10?'0':'')+t}
+function startTimer(sec){stopTimer();tleft=sec;tick();timerId=setInterval(function(){tleft--;tick();if(tleft<=0){stopTimer();beep()}},1000)}
+function tick(){var el=document.getElementById('tval');if(el){el.textContent=tleft>0?fmt(tleft):'Время!';el.className='tval'+(tleft<=10?' low':'')}}
+function stopTimer(){if(timerId){clearInterval(timerId);timerId=null}}
+function beep(){try{var c=new(window.AudioContext||window.webkitAudioContext)();[0,0.25,0.5].forEach(function(d){var o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(0.18,c.currentTime+d);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+d+0.22);o.start(c.currentTime+d);o.stop(c.currentTime+d+0.23)})}catch(e){}}
+
+/* ===== табло ===== */
+function toggleBoard(){S.board=!S.board;save();render()}
+function renderBoard(){
+  var b=document.getElementById('board');
+  var h='<h3>Табло</h3>';
+  if(!S.players.length){h+='<p class="hint">Добавьте участниц или команды на странице «Раунды», и здесь появятся баллы.</p>'}
+  else{h+='<div>';ranking().forEach(function(x,k){h+='<div class="brow'+(k<3&&x.s>0?' r'+(k+1):'')+'"><span class="pl">'+(k+1)+'</span><span class="nm">'+esc(x.p)+'</span><span class="sc">'+x.s+'</span></div>'});h+='</div>';
+    h+='<div class="picker"><button class="btn btn-light" onclick="randomP()">Кто отвечает?</button><div class="picked" id="picked"></div></div>'}
+  b.innerHTML=h;
+}
+function randomP(){var el=document.getElementById('picked');if(!S.players.length)return;var n=0,tot=14;var t=setInterval(function(){el.textContent=S.players[Math.floor(Math.random()*S.players.length)];if(++n>=tot)clearInterval(t)},70)}
+
+/* ===== итоги ===== */
+function finalHtml(){
+  var R=ranking();var max=Q.reduce(function(s,q){return s+PTS[q.t]},0);
+  var h='<div class="card final"><div class="tape tape-burg" style="left:50%;margin-left:-60px;transform:rotate(-2deg)"></div>';
+  h+='<img src="mascot/happy.svg" alt="" style="width:110px;height:110px" onerror="this.style.display=\'none\'">';
+  h+='<p class="label">лагерь dilya.litra</p><h1 class="h1">Итоги практики</h1>';
+  if(!R.length){h+='<p class="lead" style="color:var(--muted);margin-top:18px">Табло пустое: участницы не добавлены. Спасибо всем за практику!</p></div>';return h}
+  var top=R.slice(0,3);var order=[1,0,2];
+  h+='<div class="podium">';order.forEach(function(k){if(!top[k])return;h+='<div class="pod p'+(k+1)+'"><div class="script" style="color:#F6E7E5;font-size:30px">'+(k+1)+' место</div><div class="nm">'+esc(top[k].p)+'</div><div class="sc">'+top[k].s+'</div></div>'});h+='</div>';
+  h+='<p class="hint">Максимум за практику: '+max+' баллов.</p>';
+  if(R.length>3){h+='<div class="rest">';R.slice(3).forEach(function(x,k){h+='<div class="brow"><span class="pl">'+(k+4)+'</span><span class="nm">'+esc(x.p)+'</span><span class="sc">'+x.s+'</span></div>'});h+='</div>'}
+  h+='</div>';return h;
+}
+function confetti(){var c=document.getElementById('conf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;var cols=['#6B2633','#D69AA3','#F2D3D4','#E3B9B9','#7E2B37'];var P=[];for(var i=0;i<140;i++)P.push({x:Math.random()*c.width,y:-Math.random()*c.height,s:6+Math.random()*8,v:2+Math.random()*3,a:Math.random()*6,c:cols[i%5]});var f=0;(function an(){x.clearRect(0,0,c.width,c.height);P.forEach(function(p){p.y+=p.v;p.a+=.05;x.save();x.translate(p.x+Math.sin(p.a)*20,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});if(++f<240)requestAnimationFrame(an);else x.clearRect(0,0,c.width,c.height)})()}
+
+function fs(){var d=document.documentElement;if(!document.fullscreenElement){(d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d)}else{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}}
+document.addEventListener('keydown',function(e){if(view!=='q'||e.target.tagName==='INPUT')return;if(e.key==='ArrowRight'&&S.cur<Q.length-1)next();else if(e.key==='ArrowLeft'&&S.cur>0)go('q',S.cur-1);else if(e.key===' '){e.preventDefault();shown?hideAns():showAns()}});
+render();
+</script>
+</body>
+</html>
