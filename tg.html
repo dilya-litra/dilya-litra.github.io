@@ -137,6 +137,7 @@ input.inp:focus{outline:none;border-color:#E8A6B0}
 <div id="app"></div>
 <script src="js/data.js?v=21"></script>
 <script src="js/panel.js"></script>
+<script src="js/cloud.js?v=1"></script>
 <script>
 /* ============ dilya.litra Mini App: короткая анкета и общий план потока ============ */
 const tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData !== undefined ? Telegram.WebApp : null;
@@ -184,15 +185,19 @@ const packS = () => JSON.stringify(Object.assign({}, S, { plan: null }));
 function save() {
   try { localStorage.setItem(KEY, packS()); } catch (e) {}
   // копия в облаке Телеграма: план не потеряется на другом телефоне
-  try { if (tg && tg.CloudStorage) { const s = packS(); if (s.length < 4000) tg.CloudStorage.setItem('state', s); tg.CloudStorage.setItem('days', JSON.stringify({ d: recentDays(S.doneDays), f: recentDays(S.frozen) }).slice(0, 4000)); } } catch (e) {}
+  try { if (tg && tg.CloudStorage) { const s = packS(); if (s.length < 4000) tg.CloudStorage.setItem('state', s); if (window.cloudPut && window.planCloudOk) cloudPut('plan', s); tg.CloudStorage.setItem('days', JSON.stringify({ d: recentDays(S.doneDays), f: recentDays(S.frozen) }).slice(0, 4000)); } } catch (e) {}
   try { syncSoon(); } catch (e) {}
 }
 /* дни серии из облака подмешиваем всегда: если Телеграм почистил память телефона, серия вернется */
 if (tg && tg.CloudStorage) {
   try { tg.CloudStorage.getItem('days', (err, val) => { if (err || !val) return; try { const o = JSON.parse(val); S.doneDays = S.doneDays || {}; S.frozen = S.frozen || {}; const a = addDaysList(o.d, S.doneDays), b = addDaysList(o.f, S.frozen); if (a || b) { try { localStorage.setItem(KEY, packS()); } catch (e) {} if (S.plan) render(); syncSoon(800); } } catch (e) {} }); } catch (e) {}
 }
+window.planCloudOk = !!localStorage.getItem(KEY);   // пока не прочитали облако, не перезаписываем его пустым планом
 if (tg && tg.CloudStorage && !localStorage.getItem(KEY)) {
-  try { tg.CloudStorage.getItem('state', (err, val) => { if (!err && val) { try { S = Object.assign(fresh(), JSON.parse(val)); refreshPlan(); if (mergeSite()) save(); UI.scr = S.plan ? 'home' : 'welcome'; render(); } catch (e) {} } }); } catch (e) {}
+  // сначала полная копия (кусочками, любого размера), для старых учениц короткая 'state'
+  const useCloud = (val) => { try { S = Object.assign(fresh(), JSON.parse(val)); refreshPlan(); if (mergeSite()) save(); UI.scr = S.plan ? 'home' : 'welcome'; render(); } catch (e) {} };
+  const oldState = () => { try { tg.CloudStorage.getItem('state', (err, val) => { if (!err && val) useCloud(val); }); } catch (e) {} };
+  if (window.cloudGet) cloudGet('plan', (err, val) => { if (!err) window.planCloudOk = true; if (!err && val) useCloud(val); else oldState(); }); else oldState();
 }
 
 /* ---------- даты ---------- */

@@ -8,6 +8,7 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="js/data.js?v=21"></script>
+<script src="js/cloud.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Marck+Script&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -118,8 +119,13 @@ let D = null, T = [], A = {}, done = null;
 function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
 function shuffled(n, r) { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-function save() { try { localStorage.setItem(KEY, JSON.stringify({ A, done, seed: SEED })); } catch (e) {} }
-const ST = load(); const SEED = ST.seed || Math.floor(Math.random() * 1e9);
+function save() {
+  const v = JSON.stringify({ A, done, seed: SEED });
+  try { localStorage.setItem(KEY, v); } catch (e) {}
+  // копия в облаке Телеграма: ответы не пропадут, если приложение вылетит или память почистится
+  clearTimeout(save.t); save.t = setTimeout(() => { try { window.cloudPut && cloudPut('rt' + W, v); } catch (e) {} }, 1200);
+}
+const ST = load(); let SEED = ST.seed || Math.floor(Math.random() * 1e9);
 A = ST.A || {}; done = ST.done || null;
 
 const norm = (s) => String(s).toLowerCase().replace(/ё/g, 'е').replace(/[«»"'.,!?:;()\-–]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -280,7 +286,15 @@ document.addEventListener('input', (e) => { const el = e.target;
   if (el.dataset.cw != null && !done) { const i = +el.dataset.i; A[i] = A[i] || {}; A[i][el.dataset.cw] = el.value.replace(/[^А-Яа-яЁё]/g, '').toUpperCase(); el.value = A[i][el.dataset.cw]; save(); const g = document.querySelector('[data-cwg="' + i + '"]'); if (g) g.innerHTML = cwGrid(i); }
   if ((el.dataset.inp || el.dataset.cw != null) && !done) { if (el.dataset.inp) A[+el.dataset.i] = el.value; save(); const c = T.filter((_, i) => answered(i)).length; const s = $('.top span'); if (s) s.textContent = c + ' / ' + T.length; const sm = $('.sticky .small'); if (sm) sm.textContent = 'Отвечено ' + c + ' из ' + T.length; } });
 
-fetch('data/rt/' + W + '.json').then((r) => r.json()).then((d) => { D = d; T = d.parts.flatMap((p) => p.tasks); render(); })
+/* если на телефоне ответов нет, а в облаке есть: возвращаем их */
+const fromCloud = () => new Promise((res) => {
+  if (!window.cloudGet || done) return res();
+  cloudGet('rt' + W, (err, v) => {
+    if (!err && v) { try { const c = JSON.parse(v); if (c && (c.done && !done || Object.keys(c.A || {}).length > Object.keys(A).length)) { A = c.A || {}; done = c.done || null; if (c.seed) SEED = c.seed; try { localStorage.setItem(KEY, JSON.stringify({ A, done, seed: c.seed || SEED })); } catch (e) {} } } catch (e) {} }
+    res();
+  });
+});
+Promise.all([fetch('data/rt/' + W + '.json').then((r) => r.json()), fromCloud()]).then(([d]) => { D = d; T = d.parts.flatMap((p) => p.tasks); render(); })
   .catch(() => { $('#app').innerHTML = '<div class="scr"><div class="card"><p class="lead">Рабочая тетрадь этой недели пока не готова 💗</p></div></div>'; });
 </script>
 </body>

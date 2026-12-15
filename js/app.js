@@ -69,7 +69,7 @@ function weekXp(){ const log = store.xpLog || {}, d = nowKZ(), day = (d.getDay()
 function todayXp(){ return (store.xpLog || {})[today()] || 0; }
 const GOAL = 30;
 
-function persist(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+function persist(){ try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} try { window.cloudSoon && cloudSoon(); } catch (e) {} }
 function save(active){
   if (active !== false) { store.days = store.days || {}; store.days[today()] = 1; }
   let t = xpTotal(); const prev = store.xpPrev == null ? t : store.xpPrev, tx0 = todayXp();
@@ -723,7 +723,44 @@ function renderDuoTest(id){
   if (!LCACHE[id]) { loader('Готовлю тест…'); loadLesson(id).then(() => renderDuoTest(id)).catch(loadFail); return; }
   const L = LCACHE[id];
   if (!L.questions || !L.questions.length) { location.hash = '#/lesson/' + id + '/notes'; return; }
-  startRun({ mode: 'lesson', L, items: L.questions.map((q, qi) => ({ L, qi, q })) });
+  const run = store.run, n = L.questions.length;
+  const fresh = () => startRun({ mode: 'lesson', L, items: L.questions.map((q, qi) => ({ L, qi, q })) });
+  if (run && run.id === id && run.i > 0 && Date.now() - (run.at || 0) < 14 * 864e5) return drawResume(L, run, fresh);
+  fresh();
+}
+/* незаконченный тест: сохраняется после каждого ответа, если приложение вылетит, можно продолжить */
+function saveRun(){
+  if (!D || D.mode !== 'lesson') return;
+  store.run = { id: D.L.id, i: D.checked ? D.i + 1 : D.i, hearts: D.hearts, got: D.got, right: D.right, wrongNow: D.wrongNow, at: Date.now() };
+  persist();
+}
+function dropRun(){ if (store.run) { delete store.run; persist(); } }
+function drawResume(L, run, fresh){
+  const n = L.questions.length, i = Math.min(run.i, n);
+  document.body.classList.add('duo-test');
+  app.innerHTML = `
+  <div class="dtest dend">
+    <div class="endbox">
+      ${MASCOT('wave')}
+      <h2>${i >= n ? 'Тест почти готов!' : 'Продолжим? 💗'}</h2>
+      <p>${esc(L.title)}</p>
+      <p>${i >= n ? 'Ты ответила на все вопросы, осталось только посмотреть результат.' : `Ты остановилась на вопросе ${i + 1} из ${n}. Все ответы до него сохранены.`}</p>
+      <div class="endstats"><div><span>Отвечено</span><b>✅ ${i}/${n}</b></div><div><span>Баллы</span><b>🎯 ${run.got || 0}</b></div><div><span>Сердечки</span><b>❤️ ${Math.max(run.hearts, 0)}</b></div></div>
+      <div class="endbtns">
+        <button class="dbtn" id="rgo">${i >= n ? 'Узнать результат' : 'Продолжить'}</button>
+        <button class="dbtn ghost" id="rnew">Начать заново</button>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('rnew').addEventListener('click', () => { dropRun(); fresh(); });
+  document.getElementById('rgo').addEventListener('click', () => {
+    D = Object.assign({ i: 0, hearts: 5, got: 0, right: 0, ans: null, checked: false, picked: null, pairs: {}, shuf: null, fixedNow: 0, wrongNow: 0 },
+      { mode: 'lesson', L, items: L.questions.map((q, qi) => ({ L, qi, q })) },
+      { i: Math.min(i, n - 1), hearts: run.hearts, got: run.got || 0, right: run.right || 0, wrongNow: run.wrongNow || 0 });
+    if (D.hearts <= 0) { D.i = i - 1; D.checked = true; return drawRefill(); }
+    if (i >= n) return drawDuoEnd(true);
+    drawDuo();
+  });
 }
 function duoKind(q){ return q.ctx ? 'Прочитай отрывок и ответь' : q.type === 'one' ? 'Выбери правильный ответ' : q.type === 'many' ? 'Выбери все правильные (от 1 до 3)' : 'Составь пары'; }
 function qScore(q, a){
@@ -799,12 +836,12 @@ function duoCheck(){
     if (D.mode === 'review') mistakeWrong(k); else { addMistake(it.L.id, it.qi); D.hearts--; }
     if (D.mode === 'lesson' && D.hearts <= 0 && store.spare > 0) { store.spare--; D.hearts = 1; setTimeout(() => toast('❤️', 'Запасное сердечко спасло тест!', 'Осталось запасных: ' + store.spare), 300); }
   }
-  persist(); drawDuo();
+  persist(); saveRun(); drawDuo();
 }
 function duoNext(){
   if (D.mode === 'lesson' && D.hearts <= 0) return drawRefill();
   if (D.i + 1 >= D.items.length) return D.mode === 'review' ? drawReviewEnd() : drawDuoEnd(true);
-  D.i++; D.ans = null; D.checked = false; D.picked = null; D.pairs = {}; D.shuf = null; drawDuo();
+  D.i++; D.ans = null; D.checked = false; D.picked = null; D.pairs = {}; D.shuf = null; saveRun(); drawDuo();
 }
 document.addEventListener('keydown', e => {
   if (!D || !document.body.classList.contains('duo-test') || !document.querySelector('.dtest .dq')) return;
@@ -816,6 +853,7 @@ document.addEventListener('keydown', e => {
 function confetti(){ return '<div class="confetti" aria-hidden="true">' + Array.from({ length: 40 }, (_, k) => `<i style="left:${(k * 37) % 100}%;animation-delay:${(k % 10) * .15}s;background:${['#6B2633', '#D9A3AA', '#B0704A', '#F1D6D4', '#A9823A'][k % 5]}"></i>`).join('') + '</div>'; }
 function drawDuoEnd(win){
   const L = D.L, max = L.max, before = xpTotal();
+  if (D.mode === 'lesson' && store.run) delete store.run;
   if (!win) save(); /* занималась, хоть сердечки и кончились: день в серии засчитан */
   if (win) { const p = prog(L.id); const first = p.test == null; if (first || D.got > p.test) p.test = D.got; if (D.got === max) (store.perf = store.perf || {})[L.id] = 1; save(); D.xp = xpTotal() - before; sfx('done'); try { siteSyncSoon(300); } catch (e) {} }
   const acc = Math.round(D.right / D.items.length * 100);
@@ -872,7 +910,7 @@ function drawRefill(msg, ok){
     if (letters < 8 || t.split(' ').length < 2) return drawRefill('Напиши чуть подробнее, хотя бы пару слов 💗', false);
     if (BAD_WORDS.test(' ' + t + ' ')) return drawRefill('Ой, тут что-то грустное. Давай только по-доброму, без «не» 💗', false);
     if (D.praises.some(x => x.toLowerCase() === t.toLowerCase())) return drawRefill('Это ты уже писала. Придумай что-то новое о себе ✨', false);
-    D.praises.push(t); D.hearts = Math.min(5, Math.max(D.hearts, 0) + 1); sfx('right');
+    D.praises.push(t); D.hearts = Math.min(5, Math.max(D.hearts, 0) + 1); sfx('right'); saveRun();
     store.kind = (store.kind || []).concat(t).slice(-50); store.kindN = (store.kindN || 0) + 1; save(false);
     drawRefill(['Правда! Ты такая 💗', 'Диля согласна на все 100% ✨', 'Запомни это! 🥰', 'Абсолютно верно 💗'][D.praises.length % 4], true);
   });
