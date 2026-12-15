@@ -112,7 +112,7 @@ const LESSONS = [
   {"id":"generaly","num":21,"title":"Повесть о том, как один мужик двух генералов прокормил","author":"М. Е. Салтыков-Щедрин","sub":"сатирическая сказка","tape":"tape-dots","video":"https://youtu.be/lO50kJw7EBU","qn":20,"max":29},
   {"id":"peresolil","num":22,"title":"Пересолил","author":"А. П. Чехов","sub":"юмористический рассказ","tape":"tape-stripe","video":"https://youtu.be/gYi4NE4rbxs","qn":20,"max":29},
   {"id":"diplomat","num":1,"title":"Дипломат","author":"А. П. Чехов","sub":"сценка","tape":"tape-burg","video":"https://youtu.be/Wn-5VVTwKHI","qn":20,"max":29},
-  {"id":"malchiki","num":2,"title":"Мальчики","author":"А. П. Чехов","sub":"рассказ","tape":"tape-dots","video":"","qn":20,"max":29},
+  {"id":"malchiki","num":2,"title":"Мальчики","author":"А. П. Чехов","sub":"рассказ","tape":"tape-dots","video":"https://youtu.be/anGrFCLJ2V8","qn":20,"max":29},
   {"id":"smertch","num":3,"title":"Смерть чиновника","author":"А. П. Чехов","sub":"случай","tape":"tape-stripe","video":"","qn":20,"max":29},
   {"id":"tolstyi","num":4,"title":"Толстый и тонкий","author":"А. П. Чехов","sub":"юмористический рассказ","tape":"tape-burg","video":"","qn":20,"max":29},
   {"id":"hameleon","num":5,"title":"Хамелеон","author":"А. П. Чехов","sub":"юмористический рассказ","tape":"tape-dots","video":"","qn":20,"max":29},
