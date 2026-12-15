@@ -241,7 +241,7 @@ function render() {
   } else {
     html += `<div class="card" style="display:flex;flex-direction:column;gap:6px"><p class="lbl">неделя ${D.week}</p><h1 class="ser" style="font-size:38px">Рабочая тетрадь</h1>
       <span class="scrpt">${name ? esc(name) + ', удачи!' : 'удачи, у тебя всё получится!'}</span>
-      <p class="lead">${T.length} заданий по темам недели. Проверка сразу после сдачи, баллы считаются по верным ответам, максимум ${D.max}. Сдать нужно до пятницы, 12:00.</p></div>`;
+      <p class="lead">${T.length} заданий по темам недели. Проверка сразу после сдачи, баллы считаются по верным ответам, максимум ${D.max}. Сдать нужно до субботы, 12:00.</p></div>`;
   }
   D.parts.forEach((p) => {
     html += `<h2 class="work">${esc(p.work)}</h2>`;
