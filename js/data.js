@@ -69,7 +69,7 @@ const LESSONS = [
   {"id":"obrazy","num":7,"title":"Автор, рассказчик, лирический герой, система образов","author":"Теория литературы","sub":"система образов","tape":"tape-burg","video":"","qn":20,"max":29},
   {"id":"ilya","num":1,"title":"Илья Муромец и Соловей-разбойник","author":"Былины","sub":"цикл об Илье Муромце","tape":"tape-dots","video":"https://youtu.be/4VYwqU5Erg0","qn":20,"max":29},
   {"id":"turk","num":2,"title":"Тюркская мифология","author":"Мифология","sub":"миф о создании мира","tape":"tape-stripe","video":"https://youtu.be/-ynP3KCEZQs","qn":20,"max":28},
-  {"id":"nedorosl","num":3,"title":"Недоросль","author":"Д. И. Фонвизин","sub":"комедия","tape":"tape-stripe","video":"","qn":20,"max":29},
+  {"id":"nedorosl","num":3,"title":"Недоросль","author":"Д. И. Фонвизин","sub":"комедия","tape":"tape-stripe","video":"https://youtu.be/fMyku08AbrU","qn":20,"max":29},
   {"id":"gore","num":4,"title":"Горе от ума","author":"А. С. Грибоедов","sub":"комедия в стихах","tape":"tape-burg","video":"","qn":20,"max":29},
   {"id":"oleg","num":5,"title":"Песнь о вещем Олеге","author":"А. С. Пушкин","sub":"баллада","tape":"tape-dots","video":"","qn":20,"max":29},
   {"id":"carevna","num":6,"title":"Сказка о мёртвой царевне","author":"А. С. Пушкин","sub":"и о семи богатырях","tape":"tape-stripe","video":"","qn":20,"max":29},
