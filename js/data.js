@@ -66,7 +66,7 @@ const LESSONS = [
   {"id":"stih","num":4,"title":"Стихосложение","author":"Теория литературы","sub":"рифма, размер, строфа, стопа","tape":"tape-stripe","video":"https://youtu.be/rV9W7uRLq8E","qn":20,"max":29},
   {"id":"syuzhet","num":5,"title":"Сюжет, композиция и элементы сюжета","author":"Теория литературы","sub":"как построено произведение","tape":"tape-burg","video":"https://youtu.be/fcxQ0ib2CGs","qn":20,"max":29},
   {"id":"tema","num":6,"title":"Тема, идея, проблематика, конфликт","author":"Теория литературы","sub":"как анализировать произведение","tape":"tape-stripe","video":"https://youtu.be/wRE27phQ7eg","qn":20,"max":29},
-  {"id":"obrazy","num":7,"title":"Автор, рассказчик, лирический герой, система образов","author":"Теория литературы","sub":"система образов","tape":"tape-burg","video":"","qn":20,"max":29},
+  {"id":"obrazy","num":7,"title":"Автор, рассказчик, лирический герой, система образов","author":"Теория литературы","sub":"система образов","tape":"tape-burg","video":"https://youtu.be/J6qdx0XK3KY","qn":20,"max":29},
   {"id":"ilya","num":1,"title":"Илья Муромец и Соловей-разбойник","author":"Былины","sub":"цикл об Илье Муромце","tape":"tape-dots","video":"https://youtu.be/4VYwqU5Erg0","qn":20,"max":29},
   {"id":"turk","num":2,"title":"Тюркская мифология","author":"Мифология","sub":"миф о создании мира","tape":"tape-stripe","video":"https://youtu.be/-ynP3KCEZQs","qn":20,"max":28},
   {"id":"nedorosl","num":3,"title":"Недоросль","author":"Д. И. Фонвизин","sub":"комедия","tape":"tape-stripe","video":"https://youtu.be/fMyku08AbrU","qn":20,"max":29},
