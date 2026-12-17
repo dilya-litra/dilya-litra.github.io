@@ -93,7 +93,10 @@ function tgDays(){ return tgPart('doneDays'); }
 function allFrozen(){ return Object.assign(tgPart('frozen'), store.frozen || {}); }
 function allDays(){ return Object.assign(tgDays(), store.days || {}); }
 function activeToday(){ return !!allDays()[today()]; }
-const isWknd = (d) => d.getDay() === 0 || d.getDay() === 6;
+/* выходные дни курса: праздники и каникулы тоже не обрывают серию */
+const OFF_DAYS = ['2026-12-16','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03'];
+const isoD = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const isWknd = (d) => d.getDay() === 0 || d.getDay() === 6 || OFF_DAYS.includes(isoD(d));
 function streak(){
   const days = allDays(), fr = allFrozen(); let n = 0; const d = nowKZ();
   if (!days[dkey(d)]) d.setDate(d.getDate() - 1);

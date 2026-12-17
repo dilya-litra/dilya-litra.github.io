@@ -163,6 +163,8 @@ function mergeDays(a, b) {
   [].concat(a || [], b || []).forEach((k) => { k = String(k); if (/^\d{4}-\d{2}-\d{2}$/.test(k) && k >= lim) o[k] = 1; });
   return Object.keys(o).sort();
 }
+/* праздники и каникулы курса тоже не обрывают серию */
+var OFF_DAYS = ['2026-12-16','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03'];
 function streakOf(days, frozen) {
   const set = {}, fr = {}; (days || []).forEach((k) => set[k] = 1); (frozen || []).forEach((k) => fr[k] = 1);
   if (!Object.keys(set).length) return 0;
@@ -172,7 +174,7 @@ function streakOf(days, frozen) {
   let n = 0;
   for (let g = 0; g < 400; g++) {
     const k = key(), wd = d.getUTCDay();
-    if (set[k]) n++; else if (wd !== 0 && wd !== 6 && !fr[k]) break;
+    if (set[k]) n++; else if (wd !== 0 && wd !== 6 && !fr[k] && OFF_DAYS.indexOf(k) < 0) break;
     d.setUTCDate(d.getUTCDate() - 1);
   }
   return n;

@@ -289,13 +289,15 @@ function absorbSite() {
   return ch;
 }
 function activeDays() { absorbSite(); return S.doneDays; }
+/* праздники и каникулы курса тоже не обрывают серию */
+const OFF_DAYS = ['2026-12-16','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03'];
 function streak() {
   const a = activeDays(), fr = S.frozen || {}; let s = 0; let d = today();
   if (!a[dkey(d)]) d = addDays(d, -1);
   for (let g = 0; g < 400; g++) {
     const wd = d.getDay(), k = dkey(d);
     if (a[k]) s++;
-    else if (wd !== 0 && wd !== 6 && !fr[k]) break;
+    else if (wd !== 0 && wd !== 6 && !fr[k] && !OFF_DAYS.includes(k)) break;
     d = addDays(d, -1);
   }
   return s;
