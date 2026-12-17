@@ -222,3 +222,63 @@ const LESSONS = [
   {"id":"malprints","num":23,"title":"Маленький принц","author":"А. де Сент-Экзюпери","sub":"философская сказка","tape":"tape-burg","video":"","qn":20,"max":29},
   {"id":"tritovarishcha","num":24,"title":"Три товарища","author":"Э. М. Ремарк","sub":"роман","tape":"tape-dots","video":"","qn":20,"max":29}
 ];
+
+/* =========================================================
+   Сжатый курс с 21 декабря 2026: 5 тем в неделю, пн-пт по одной.
+   Каникулы 28.12-3.01: новых тем нет. Неделя Наурыза (22-27.03): 4 темы.
+   Тема = 1-4 урока сайта, их проходят в один день.
+   Финиш: 2 поток 31 марта, 3 поток 19 апреля, 4 поток 19 мая.
+   ========================================================= */
+const COMPRESS = {
+  monday: '2026-12-21',
+  off: ['2026-12-28'],                 // недели без новых тем (понедельники)
+  light: { '2027-03-22': 4 },          // недели, где тем меньше пяти
+  start: { '2': 12, '3': 8, '4': 2 },  // неделя потока 21.12
+  units: [
+    ["rody"],["tropy"],["figury"],["stih"],["syuzhet"],["tema"],["obrazy"],["ilya"],["turk"],["nedorosl"],
+    ["gore"],["oleg","carevna"],["ruslan"],["smotritel"],["dochka"],["cygany"],["dama"],["onegin"],["arion","pamyatnik"],["mgnovenie","zimvecher"],
+    ["zhelanie","talisman"],["borodino","rusalka"],["mcyri"],["geroy"],["lerm1","lerm2"],["berendey","svetlana"],["noch"],["revizor"],["shinel"],["dushi"],
+    ["mumu"],["bezhin"],["asya"],["slavmif","arionmif"],["plennik","posle"],["vim"],["fet1","fet2"],["krylov1","krylov2"],["generaly"],["peresolil","diplomat","malchiki"],
+    ["smertch","tolstyi","hameleon"],["ionych"],["futlyar","kryzh","olyubvi"],["olesya"],["braslet"],["bednye"],["pin"],["bludny","vavilon","solomon"],["zhemchug"],["tyutchev1","tyutchev2"],
+    ["oblomov"],["snegur"],["bespr"],["izergil"],["esenin1","esenin2"],["esenin3","esenin4"],["cvetaeva1"],["ahmatova1","ahmatova2","ahmatova3","muzhestvo"],["prometei","akteon","gerakl"],["rekviem"],
+    ["zhivago","rozhdzvezda"],["blok1","blok2"],["balmont"],["teplhleb","telegramma"],["kladovaya"],["alyeparusa"],["maral"],["zernyshko"],["psyakteona"],["zoshchenko1","zoshchenko2","kinodrama"],
+    ["vysotsky1","vysotsky2","vysotsky3"],["konroz","fotografia"],["rozhdestvo"],["hlebsobaki"],["urokifr"],["selzhiteli","chudik","sapozhki","mnenie"],["myzamyatin"],["starshysyn"],["utinaya"],["vybor","svobodam"],
+    ["detiarbata"],["sotnikov"],["obelisk"],["sashka"],["zorizdes"],["terkin"],["rzhev","lezhat","vinatvard"],["samoilov1","samoilov2","samoilov3"],["okudzhava1","okudzhava2","okudzhava3"],["zabolotsky1"],
+    ["evtushenko1","evtushenko2"],["shakhanov1"],["suleimenov1","volchata","smet"],["prozrenie","pervyvagon"],["vasiliev1","vasiliev2","vasiliev3"],["pervuchitel","krasnoeyabloko"],["plaha"],["snezhkoroleva"],["solovei"],["shchelkunchik"],
+    ["tigr"],["hobbit"],["zelutro","ulybka"],["romeo"],["sonety1","sonety2"],["malprints"],["tritovarishcha"]
+  ]
+};
+function cmpTs(k){ const [y, m, d] = String(k).split('-').map(Number); return new Date(y, m - 1, d).getTime(); }
+/* неделя потока по сжатому плану на дату ts: { week, off }. До 21.12 и без потока: null */
+function compressWeekAt(st, ts){
+  const sw = COMPRESS.start[st]; if (!sw) return null;
+  const from = cmpTs(COMPRESS.monday); if (ts < from) return null;
+  const n = Math.floor((ts - from) / 6048e5), mon = from + n * 6048e5, half = 432e5;
+  const offs = COMPRESS.off.map(cmpTs);
+  const before = offs.filter(o => o < mon - half).length, isOff = offs.some(o => Math.abs(o - mon) < half);
+  return { week: sw + n - before - (isOff ? 1 : 0), off: isOff };
+}
+/* недели курса для потока. Неделя: [{ num, text, id, day (0 пн ... 4 пт), ow (неделя в SCHEDULE) }].
+   До сжатия как в SCHEDULE, дальше по COMPRESS. В .mondays даты понедельников сжатых недель */
+function courseWeeks(st){
+  const flat = [];
+  SCHEDULE.forEach((w, wi) => w.forEach(([num, text]) => flat.push({ num, text, id: READY[(wi + 1) + '/' + num] || null, ow: wi + 1 })));
+  const old = (w) => flat.filter(x => x.ow === w).map((x, i) => Object.assign({ day: Math.min(i, 4) }, x));
+  const out = []; out.mondays = {};
+  const sw = COMPRESS.start[st];
+  if (!sw) { SCHEDULE.forEach((_, wi) => out.push(old(wi + 1))); return out; }
+  for (let w = 1; w < sw; w++) out.push(old(w));
+  const byId = {}; flat.forEach(x => { if (x.id) byId[x.id] = x; });
+  const first = flat.find(x => x.ow === sw);
+  let u = COMPRESS.units.findIndex(g => g[0] === first.id), guard = 0;
+  const d = new Date(cmpTs(COMPRESS.monday));
+  while (u >= 0 && u < COMPRESS.units.length && guard++ < 200) {
+    const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    d.setDate(d.getDate() + 7);
+    if (COMPRESS.off.includes(k)) continue;
+    const n = COMPRESS.light[k] || 5, week = [];
+    COMPRESS.units.slice(u, u + n).forEach((g, day) => g.forEach(id => week.push(Object.assign({ day }, byId[id]))));
+    u += n; out.push(week); out.mondays[out.length] = k;
+  }
+  return out;
+}

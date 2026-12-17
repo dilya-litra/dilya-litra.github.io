@@ -135,7 +135,7 @@ input.inp:focus{outline:none;border-color:#E8A6B0}
 </head>
 <body>
 <div id="app"></div>
-<script src="js/data.js?v=22"></script>
+<script src="js/data.js?v=23"></script>
 <script src="js/panel.js"></script>
 <script src="js/cloud.js?v=1"></script>
 <script>
@@ -165,8 +165,12 @@ const GROUPS = ['Теория', 'Фольклор и мифы', 'XVIII и XIX в
 const isLyric = (l) => /Лирика|Стихи|Сонеты|Цикл/.test(l.title);
 
 /* ---------- расписание курса: какие уроки в какой неделе ---------- */
-const NWEEKS = SCHEDULE.length;
-const LWEEK = {}; SCHEDULE.forEach((w, wi) => w.forEach(([n]) => { const id = READY[(wi + 1) + '/' + n]; if (id) (LWEEK[wi + 1] = LWEEK[wi + 1] || []).push(id); }));
+/* у каждого потока свои недели: с 21.12 сжатый план (courseWeeks в data.js), 5 тем в неделю, каникулы 28.12-3.01 */
+const CWK = {};
+const cweeks = (st) => CWK[st || ''] || (CWK[st || ''] = courseWeeks(st || ''));
+const nweeks = (st) => cweeks(st).length;
+const weekItems = (st, w) => (cweeks(st)[w - 1] || []).filter((x) => x.id);
+const weekIds = (st, w) => weekItems(st, w).map((x) => x.id);
 const STREAMS = (typeof CONFIG !== 'undefined' && CONFIG.streams) || {};
 const SLIST = ['2', '3', '4'];
 const CLS = ['10 класс', '11 класс', 'Окончила'];
@@ -225,37 +229,48 @@ const isProse = (l) => weightOf(l) >= 1;
 /* неделя потока: из CONFIG.streams (js/data.js), каждый понедельник +1 */
 function streamWeek(st) {
   const c = STREAMS[st]; if (!c) return 0;
+  const cmp = compressWeekAt(st, today().getTime());
+  if (cmp) return Math.min(Math.max(cmp.week, 1), nweeks(st));
   const diff = Math.floor((today() - parse(c.monday)) / 6048e5);
   if (diff < 0 && !c.before) return 0;   // поток еще не начался: план появится в день старта
-  return Math.min(Math.max(diff < 0 ? c.before : c.week + diff, 1), NWEEKS);
+  return Math.min(Math.max(diff < 0 ? c.before : c.week + diff, 1), nweeks(st));
 }
+/* неделя без новых тем (каникулы), d: Date понедельника */
+const isOffMon = (d) => COMPRESS.off.includes(dkey(d));
 /* общий план потока: с текущей недели потока до конца курса, пн-пт по одному уроку, сб зачет */
 function buildPlan() {
   const cw = streamWeek(S.stream);
   if (!cw) {
     // до старта: недели плана видны заранее (с датами), но заданий по дням еще нет
     const c = STREAMS[S.stream] || {}, weeks = {}, wnum = {};
-    if (c.monday) for (let w = c.week || 1; w <= NWEEKS; w++) { const wk = dkey(addDays(parse(c.monday), (w - (c.week || 1)) * 7)); weeks[wk] = LWEEK[w] || []; wnum[wk] = w; }
+    if (c.monday) for (let w = c.week || 1, mon = parse(c.monday); w <= nweeks(S.stream); mon = addDays(mon, 7)) { if (isOffMon(mon)) continue; const wk = dkey(mon); weeks[wk] = weekIds(S.stream, w); wnum[wk] = w; w++; }
     return { v: 3, pending: true, days: {}, weeks, wnum, end: '', start: dkey(today()) };
   }
-  const m0 = monday(today()); const days = {}, weeks = {}, wnum = {};
-  for (let w = cw; w <= NWEEKS; w++) {
-    const mon = addDays(m0, (w - cw) * 7), wk = dkey(mon), ids = LWEEK[w] || [];
-    weeks[wk] = ids; wnum[wk] = w;
-    ids.forEach((id, i) => {
-      const dk = dkey(addDays(mon, Math.min(i, 4)));
+  const m0 = monday(today()); const days = {}, weeks = {}, wnum = {}, off = [];
+  /* на каникулах текущая неделя уже пройдена: план начинается со следующей */
+  let w = isOffMon(m0) && compressWeekAt(S.stream, today().getTime()) ? cw + 1 : cw, mon = m0, last = m0;
+  for (let g = 0; w <= nweeks(S.stream) && g < 80; g++, mon = addDays(mon, 7)) {
+    const wk = dkey(mon);
+    if (isOffMon(mon)) { off.push(wk); continue; }
+    const items = weekItems(S.stream, w);
+    weeks[wk] = items.map((x) => x.id); wnum[wk] = w; last = mon;
+    /* пн-пт по одной теме; в теме бывает 2-3 урока сайта, они в один день */
+    items.forEach((x) => {
+      const dk = dkey(addDays(mon, Math.min(x.day, 4)));
       const arr = (days[dk] = days[dk] || []);
-      arr.push(id + ':video', id + ':notes', id + ':test');
-      if (isProse(lessonById(id))) arr.push(id + ':retell');
+      arr.push(x.id + ':video', x.id + ':notes', x.id + ':test');
+      if (isProse(lessonById(x.id))) arr.push(x.id + ':retell');
     });
+    w++;
   }
-  return { v: 3, cw, days, weeks, wnum, end: dkey(addDays(m0, (NWEEKS - cw) * 7 + 5)), start: dkey(m0) };
+  const endDay = Math.max(0, ...weekItems(S.stream, nweeks(S.stream)).map((x) => x.day));
+  return { v: 3, cw, days, weeks, wnum, off, end: dkey(addDays(last, endDay)), start: dkey(m0) };
 }
 /* дата старта потока, например «14 декабря» */
 const startLabel = (st) => { const c = STREAMS[st]; return c && c.monday ? human(parse(c.monday)) : ''; };
 /* до старта потока: всё на сайте уже открыто, план начнется сам */
 function previewCard() {
-  const ids = LWEEK[1] || [];
+  const ids = weekIds(S.stream, (STREAMS[S.stream] || {}).week || 1);
   return `<div class="card" style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
     <div style="display:flex;align-items:center;gap:12px"><img src="${M.read}" alt="" style="width:64px;height:64px;object-fit:contain"><div><b style="font-family:var(--serif);font-size:22px;color:var(--ink)">План начнется ${esc(startLabel(S.stream)) || 'скоро'}</b><p class="small" style="margin:2px 0 0;text-align:left">А пока можно всё смотреть: конспекты, тесты и пробники уже открыты 💗</p></div></div>
     <a class="dbtn" href="index.html?nointro=1&st=${encodeURIComponent(S.stream || '')}" style="text-transform:none;letter-spacing:0">🌸 Открыть весь сайт курса</a>
@@ -269,9 +284,11 @@ function refreshPlan() { S.plan = S.stream ? buildPlan() : null; }
 // видеоурок показывается в плане только когда у урока есть ссылка на видео в data.js
 const visible = (t) => { const [id, k] = t.split(':'); return k !== 'video' || !!(lessonById(id) || {}).video; };
 const dayTasks = (k) => (S.plan.days[k] || []).filter(visible);
-function weekSummary(ids) {
+/* тем в неделе: дни с уроками (в одной теме бывает 2-3 урока сайта) */
+const topicsIn = (wn, ids) => wn ? new Set(weekItems(S.stream, wn).map((x) => x.day)).size : ids.length;
+function weekSummary(ids, wn) {
   const f = (n, a, b, c) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
-  return f(ids.length, 'тема', 'темы', 'тем');
+  return f(topicsIn(wn, ids), 'тема', 'темы', 'тем');
 }
 const loadLabel = (x) => x <= 4.5 ? '🌿 легкая' : x <= 7.5 ? '🌸 спокойная' : '🔥 плотная';
 const lessonById = (id) => LS.find((l) => l.id === id);
@@ -322,9 +339,10 @@ function mergeSite() {
 function coursePassed(id) {
   const c = STREAMS[S.stream]; if (!c || !c.catchup) return false;
   const cw = streamWeek(S.stream); if (!cw) return false;
-  let w = 0, i = -1; Object.keys(LWEEK).forEach((k) => { const j = LWEEK[k].indexOf(id); if (j >= 0) { w = +k; i = j; } });
+  let w = 0, day = 0; cweeks(S.stream).forEach((wk, k) => wk.forEach((x) => { if (x.id === id) { w = k + 1; day = x.day; } }));
   if (!w) return false; if (w < cw) return true; if (w > cw) return false;
-  return Math.min(i, 4) < (today().getDay() + 6) % 7;
+  if (isOffMon(monday(today()))) return true;
+  return day < (today().getDay() + 6) % 7;
 }
 const isDone = (t) => !!S.done[t] || coursePassed(t.split(':')[0]);
 function lessonState(id) {
@@ -381,7 +399,7 @@ V.ready = () => {
       : `<span class="scrpt">твой поток сейчас на ${P.cw} неделе</span>
     <div class="tiles" style="align-self:stretch;margin-top:4px">
       <div class="tile"><b>🗓️ ${P.cw}</b><span>неделя курса</span></div>
-      <div class="tile"><b>📚 ${(P.weeks[P.start] || []).length}</b><span>тем на неделе</span></div>
+      <div class="tile"><b>📚 ${topicsIn(P.wnum[P.start], P.weeks[P.start] || [])}</b><span>тем на неделе</span></div>
     </div>
     <p class="small" style="margin:2px 0 0">С понедельника по пятницу по одной теме в день, в субботу зачет.</p>`}
   </div>
@@ -405,7 +423,8 @@ function rtCard(w) {
 V.home = () => {
   const P = S.plan; const { sel, list } = weekDays();
   const wkey = dkey(list[0]); const wl = (P.weeks[wkey] || []);
-  const wn = P.wnum[wkey] || 0;
+  const wn = P.wnum[wkey] || 0, isOff = (P.off || []).includes(wkey);
+  const rts = [...new Set(weekItems(S.stream, wn).map((x) => x.ow))].filter((w) => RT_WEEKS.includes(w));
   const tasks = dayTasks(sel);
   const dayId = (tasks[0] || '').split(':')[0];  // тема выбранного дня; в выходные первая незаконченная
   const cur = wl.includes(dayId) ? dayId : wl.find((id) => lessonState(id) !== 'done');
@@ -413,10 +432,10 @@ V.home = () => {
   const isPast = parse(sel) < today();
   return `${TOP}<div class="scr nav">
   <div class="pills"><span style="color:#C2410C">🔥 ${streak()}</span><span style="color:#2A6FA0">❄️ 0</span><span>⚡ ${S.xp}</span></div>
-  <div class="banner"><div><p>план потока · ${wn > 0 ? 'неделя ' + wn : 'ждем старта'}</p><h3>${wl.length ? weekSummary(wl) + ' · ' + esc(S.stream) + ' поток' : P.pending ? 'Старт ' + esc(S.stream) + ' потока ' + esc(startLabel(S.stream)) + ' 💗' : 'Курс пройден! Дальше пробники'}</h3></div><button data-go="plan" aria-label="Весь план">☰</button></div>
+  <div class="banner"><div><p>план потока · ${wn > 0 ? 'неделя ' + wn : isOff ? 'каникулы' : 'ждем старта'}</p><h3>${wl.length ? weekSummary(wl, wn) + ' · ' + esc(S.stream) + ' поток' : isOff ? 'Каникулы до 3 января, новых тем нет 🎄' : P.pending ? 'Старт ' + esc(S.stream) + ' потока ' + esc(startLabel(S.stream)) + ' 💗' : 'Курс пройден! Дальше пробники'}</h3></div><button data-go="plan" aria-label="Весь план">☰</button></div>
   <div class="days">${list.map((d) => { const k = dkey(d); const has = dayTasks(k).length; const allD = has && dayTasks(k).every(isDone); return `<button class="day ${k === sel ? 'sel' : ''} ${!has && d.getDay() !== 6 ? 'off' : ''}" data-day="${k}">${WD[d.getDay()]}<b>${d.getDate()}</b><em>${d.getDay() === 6 ? '🎓' : allD ? '✓' : has ? '•' : ''}</em></button>`; }).join('')}</div>
   ${P.pending ? previewCard() : ''}
-  ${RT_WEEKS.includes(wn) ? rtCard(wn) : ''}
+  ${rts.map(rtCard).join('')}
   ${wl.length ? `<div class="path">${wl.map((id, i) => { const st = lessonState(id); const c = id === cur; return `<div class="nw" style="transform:translateX(${offs[i % offs.length]}px)">${c ? `<img class="cat" src="${M.happy}" alt=""><span class="bub">${dkey(today()) === sel && wl.includes(dayId) ? 'СЕГОДНЯ' : dayId ? 'ЭТОТ ДЕНЬ' : 'ДАЛЬШЕ'}</span>` : ''}<button class="node ${c ? 'cur' : st}" data-lesson="${id}">${st === 'done' ? '✓' : '★'}</button><span class="nm">${esc(lessonById(id).title)}</span></div>`; }).join('')}
     <div class="nw" style="margin-top:14px"><button class="node zach" data-go="zach">🎓</button><span class="nm">Суббота: зачет</span></div></div>` : ''}
   <div class="card" style="padding:12px 14px;margin-top:22px">
@@ -428,11 +447,11 @@ V.home = () => {
 };
 
 V.plan = () => {
-  const P = S.plan; const wk = Object.keys(P.weeks).sort(); const nowW = dkey(monday(today()));
+  const P = S.plan; const wk = Object.keys(P.weeks).concat(P.off || []).sort(); const nowW = dkey(monday(today()));
   return `${TOP}<div class="scr nav">
   <div><p class="lbl">${esc(S.stream)} поток</p><h1 class="ser" style="font-size:36px">План по неделям</h1></div>
   ${P.pending ? `<div class="card" style="padding:12px 14px"><p class="lead" style="margin:0">План стартует ${esc(startLabel(S.stream))}. Все конспекты и тесты уже открыты на сайте курса 💗</p></div>` : ''}
-  ${wk.map((w, i) => { const ids = P.weeks[w]; const done = ids.filter((id) => lessonState(id) === 'done').length; return `<div class="card wk ${w === nowW ? 'now' : ''}" style="padding:12px 14px"><div class="wh"><b>Неделя ${P.wnum[w]}${w === nowW ? ' · сейчас' : ''}</b><span>с ${human(parse(w))} · ${done}/${ids.length}</span></div>
+  ${wk.map((w, i) => { if (!P.weeks[w]) return `<div class="card wk ${w === nowW ? 'now' : ''}" style="padding:12px 14px"><div class="wh"><b>🎄 Каникулы${w === nowW ? ' · сейчас' : ''}</b><span>с ${human(parse(w))} по ${human(addDays(parse(w), 6))}</span></div><div class="li"><span>💗</span>Новых тем нет, отдыхаем</div></div>`; const ids = P.weeks[w]; const done = ids.filter((id) => lessonState(id) === 'done').length; return `<div class="card wk ${w === nowW ? 'now' : ''}" style="padding:12px 14px"><div class="wh"><b>Неделя ${P.wnum[w]}${w === nowW ? ' · сейчас' : ''}</b><span>с ${human(parse(w))} · ${done}/${ids.length}</span></div>
     ${ids.map((id) => { const l = lessonById(id); const st = lessonState(id); return `<div class="li"><span>${st === 'done' ? '✅' : st === 'part' ? '🌸' : '📚'}</span>${esc(l.title)}</div>`; }).join('')}</div>`; }).join('')}
   <div class="card center" style="display:flex;flex-direction:column;gap:6px"><img src="${M.love}" alt="" style="width:90px;height:90px;object-fit:contain"><b style="font-family:var(--serif);font-size:24px;color:var(--ink)">После курса: пробники</b><p class="small" style="margin:0">Разбираем варианты ЕНТ и готовимся к экзамену</p></div>
 </div>${bnav('plan')}`;

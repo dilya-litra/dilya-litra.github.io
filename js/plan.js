@@ -83,9 +83,10 @@ const SCHED_ALL = {
   6: [['09:00', '12:00', 'Сдать рабочую тетрадь (до 12:00)', 'peach', ['Проверить ответы', 'Сдать']], ['13:00', '14:00', 'Зачёт (время по своей записи)', 'burg']],
   0: []
 };
+/* эфиров по темам больше нет (темы ученицы проходят сами на сайте), остаются практики */
 const SCHED_STREAM = {
-  '2': { 2: [['20:00', '21:00', 'Урок по темам недели (эфир)', 'burg']], 3: [['18:00', '19:00', 'Практика по литературе', 'burg']], 5: [['19:00', '20:00', 'Общая практика', 'burg']] },
-  '3': { 1: [['18:00', '19:00', 'Урок по темам недели (эфир)', 'burg']], 4: [['18:00', '19:00', 'Практика по литературе', 'burg']], 5: [['19:00', '20:00', 'Общая практика', 'burg']] },
+  '2': { 3: [['18:00', '19:00', 'Практика по литературе', 'burg']], 5: [['19:00', '20:00', 'Общая практика', 'burg']] },
+  '3': { 4: [['18:00', '19:00', 'Практика по литературе', 'burg']], 5: [['19:00', '20:00', 'Общая практика', 'burg']] },
   '4': {}
 };
 /* разовые переносы: { поток: { дата: { remove: [названия], add: [[начало, конец, название, цвет]] } } } */
@@ -111,16 +112,25 @@ function autoFill(dk){
   const key = dk + '|' + st;
   if (store.planAuto[key]) { applyOnce(dk, st); return; }
   const d = parseKey(dk), wd = d.getDay(), list = dayPlan(dk);
-  const items = (SCHED_ALL[wd] || []).concat((SCHED_STREAM[st] || {})[wd] || []);
+  /* праздники и каникулы: дел курса нет */
+  const offDay = typeof OFF_DAYS !== 'undefined' && typeof isoD === 'function' && OFF_DAYS.includes(isoD(d));
+  const items = offDay ? [] : (SCHED_ALL[wd] || []).concat((SCHED_STREAM[st] || {})[wd] || []);
   items.forEach(([s, e, t, c, subs], i) => {
     if (t === 'lesson') {
       if (typeof weekFor !== 'function' || typeof WEEKS === 'undefined') return;
-      const mon = new Date(d); mon.setDate(d.getDate() - ((wd + 6) % 7));
-      const wn = weekFor(st), shift = Math.round((parseKey(dkey(mon)) - parseKey(dkey((() => { const x = new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; })()))) / 6048e5);
-      const w = WEEKS[wn + shift - 1], x = w && w[(wd + 6) % 7];
-      const L = x && x.id && byId(x.id);
-      if (!L) return;
-      t = 'Урок: ' + shortTitle(L).replace(/^(\S+) \1/, '$1'); c = 'burg'; subs = ['Конспект', 'Тест'];
+      /* с 21.12 неделя по сжатому плану (каникулы пропускаются), раньше по старому счёту */
+      const cmp = typeof compressWeekAt === 'function' ? compressWeekAt(st, d.getTime()) : null;
+      let wnum;
+      if (cmp) { if (cmp.off) return; wnum = cmp.week; }
+      else {
+        const mon = new Date(d); mon.setDate(d.getDate() - ((wd + 6) % 7));
+        const wn = weekFor(st), shift = Math.round((parseKey(dkey(mon)) - parseKey(dkey((() => { const x = new Date(); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; })()))) / 6048e5);
+        wnum = wn + shift;
+      }
+      /* тема дня: все уроки сайта этого дня (в теме их бывает 2-3) */
+      const w = WEEKS[wnum - 1], Ls = (w || []).filter(x => x.day === (wd + 6) % 7 && x.id && byId(x.id)).map(x => byId(x.id));
+      if (!Ls.length) return;
+      t = 'Тема: ' + Ls.map(L => shortTitle(L).replace(/^(\S+) \1/, '$1')).join(' + '); c = 'burg'; subs = ['Конспект', 'Тест'];
     }
     if (list.some(b => b.t === t)) return;
     list.push({ id: 'a' + dk.replace(/-/g, '') + i + Math.random().toString(36).slice(2, 5), t, s, e, c: c || 'burg', subs: (subs || []).map(x => ({ t: x, d: 0 })), auto: 1 });

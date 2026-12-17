@@ -291,8 +291,8 @@ const SPEC = [
   { n: 'Теория литературы', e: '📐', f: L => L.author === 'Теория литературы' },
   { n: 'Народное творчество и мифы', e: '🏺', f: L => /Былины|Мифология|Библия/.test(L.author) },
   { n: 'Литература XVIII века', e: '🎩', f: L => /Фонвизин/.test(L.author) },
-  { n: 'Литература XIX века', e: '🪶', f: L => L.week <= 15 },
-  { n: 'Литература XX века', e: '🌾', f: L => L.week > 15 && L.week <= 25 },
+  { n: 'Литература XIX века', e: '🪶', f: L => (L.ow || L.week) <= 15 },
+  { n: 'Литература XX века', e: '🌾', f: L => (L.ow || L.week) > 15 && (L.ow || L.week) <= 25 },
   { n: 'Литература о войне', e: '🎖️', f: L => /Быков|Кондратьев|Б\. Л\. Васильев|Твардовский|Самойлов|Окуджава|Заболоцкий|Евтушенко/.test(L.author) },
   { n: 'Литература Казахстана', e: '🏔️', f: L => /Шаханов|Сулейменов|Жунусов|П\. Н\. Васильев/.test(L.author) },
   { n: 'Зарубежная литература', e: '🌍', f: L => /Айтматов|Андерсен|Уайльд|Гофман|Блейк|Толкин|Брэдбери|Шекспир|Сент-Экзюпери|Ремарк/.test(L.author) }
@@ -337,20 +337,23 @@ function scheduleHtml(){
   <div class="sec-title" id="schedule"><h2>Расписание курса</h2><span class="script">${WEEKS.length} ${plural(WEEKS.length, 'неделя', 'недели', 'недель')}</span></div>
   <div class="map">
   ${ERAS.map((e, ei) => {
-    const ws = WEEKS.slice(e.from - 1, e.to), items = ws.flat().filter(x => x.id && byId(x.id)), dn = items.filter(x => pathDone(x.id, tgDone())).length;
+    /* неделя попадает в главу по своему первому уроку: в сжатом плане номера недель сдвинуты */
+    const ws = WEEKS.filter(w => w[0] && w[0].ow >= e.from && w[0].ow <= e.to), items = ws.flat().filter(x => x.id && byId(x.id)), dn = items.filter(x => pathDone(x.id, tgDone())).length;
+    if (!ws.length) return '';
+    const wa = ws[0][0].week, wb = ws[ws.length - 1][0].week;
     return `<section class="chapter" style="--c:${e.c}">
-      <div class="chap-h"><div class="num">глава ${ei + 1}</div><h3>${esc(e.name)}</h3><p>${esc(e.note)}<br>недели ${e.from}-${e.to}</p><div class="pbar"><i style="width:${items.length ? Math.round(dn / items.length * 100) : 0}%"></i></div></div>
+      <div class="chap-h"><div class="num">глава ${ei + 1}</div><h3>${esc(e.name)}</h3><p>${esc(e.note)}<br>${wa === wb ? 'неделя ' + wa : 'недели ' + wa + '-' + wb}</p><div class="pbar"><i style="width:${items.length ? Math.round(dn / items.length * 100) : 0}%"></i></div></div>
       <div class="weeks">
       ${ws.map((w, k) => {
-        const n = e.from + k, cls = n === cw ? ' cur' : n < cw ? ' past' : '';
+        const n = w[0].week, cls = n === cw ? ' cur' : n < cw ? ' past' : '', nt = new Set(w.map(x => x.day)).size;
         return `<details class="week card${cls}"${n === cw ? ' open' : ''}>
-          <summary><span class="wnum">${n}</span><span class="wt">Неделя ${n}${n === cw ? ' <em>сейчас</em>' : ''}<small>${esc(weekNames(w))}</small></span><span class="wc">${w.length} ${plural(w.length, 'урок', 'урока', 'уроков')}</span></summary>
+          <summary><span class="wnum">${n}</span><span class="wt">Неделя ${n}${weekStart(n) ? ' · ' + weekStart(n) : ''}${n === cw ? ' <em>сейчас</em>' : ''}<small>${esc(weekNames(w))}</small></span><span class="wc">${nt} ${plural(nt, 'тема', 'темы', 'тем')}</span></summary>
           <ol>${w.map(x => {
             const L = x.id && byId(x.id), ok = L && pathDone(L.id, tgDone());
-            const label = `<span class="ln">Урок ${x.num}</span><span class="lt">${x.author ? '<b>' + esc(x.author) + '</b> ' : ''}${esc(x.title)}</span>`;
+            const label = `<span class="ln">${DAYN[x.day] || ''}</span><span class="lt">${x.author ? '<b>' + esc(x.author) + '</b> ' : ''}${esc(x.title)}</span>`;
             return L ? `<li><a href="#/lesson/${L.id}">${label}<span class="ls ${ok ? 'ok' : 'go'}">${ok ? '✓ пройден' : 'открыть →'}</span></a></li>` : `<li><div>${label}<span class="ls">скоро</span></div></li>`;
           }).join('')}</ol>
-        </details>`;
+        </details>${weekBeforeOff(n) ? '<p class="muted" style="margin:4px 0 8px;text-align:center">🎄 Каникулы с 28 декабря по 3 января, новых тем нет</p>' : ''}`;
       }).join('')}
       </div>
     </section>`;
@@ -725,6 +728,7 @@ function setNav(h){
   document.querySelectorAll('.navdot').forEach(d => { d.textContent = n; d.hidden = !n; });
 }
 function route(){
+  if (typeof streamReload === 'function' && streamReload()) return;
   const h = location.hash.replace(/^#\/?/, '').split('/');
   if (G && G.end && h[0] !== 'games') { clearInterval(G.t); G.end = 0; }
   if (window.FUN && !(h[0] === 'games' && h[1])) FUN.stop();

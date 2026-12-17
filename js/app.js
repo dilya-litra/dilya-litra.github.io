@@ -34,13 +34,21 @@ function setOpt(k, v){ store.set = store.set || {}; store.set[k] = v; persist();
 /* ---------- уроки и расписание ---------- */
 const META = {}; LESSONS.forEach(L => { META[L.id] = L; L.subtitle = L.sub; });
 function byId(id){ return META[id]; }
-const WEEKS = SCHEDULE.map((w, wi) => w.map(([num, text]) => {
-  const id = READY[(wi + 1) + '/' + num] || null;
+/* недели собираются под поток: с 21.12 у 2, 3 и 4 потока сжатый план (courseWeeks в data.js) */
+const WEEKS_ST = store.stream || '';
+const CWEEKS = courseWeeks(WEEKS_ST);
+const WEEKS = CWEEKS.map((w, wi) => w.map(({ num, text, id, day, ow }) => {
   const m = text.match(/^((?:[А-ЯЁA-Z]\.\s?)+[^.«:]+?)\s*[.:]?\s*(«.*|Лирика.*|Басни.*|Цикл.*|Стихи.*|Сонеты.*)$/);
-  return { week: wi + 1, num, id, author: m ? m[1] : '', title: m ? m[2] : text };
+  return { week: wi + 1, num, id, day, ow, author: m ? m[1] : '', title: m ? m[2] : text };
 }));
+const DAYN = ['пн', 'вт', 'ср', 'чт', 'пт'];
+const MONS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+/* дата начала недели n по сжатому плану, например «с 4 января» */
+function weekStart(n){ const k = CWEEKS.mondays[n]; if (!k) return ''; const [, m, d] = k.split('-').map(Number); return 'с ' + d + ' ' + MONS[m - 1]; }
+/* каникулы идут после этой недели */
+function weekBeforeOff(n){ const k = CWEEKS.mondays[n]; return !!k && COMPRESS.off.some(o => (cmpTs(o) - cmpTs(k)) / 864e5 === 7); }
 const ALL = WEEKS.flat();
-LESSONS.forEach(L => { const s = ALL.find(x => x.id === L.id); if (s) L.week = s.week; });
+LESSONS.forEach(L => { const s = ALL.find(x => x.id === L.id); if (s) { L.week = s.week; L.ow = s.ow; } });
 const READY_ORDER = ALL.filter(x => x.id && byId(x.id));
 
 const LCACHE = {};
@@ -133,17 +141,29 @@ const ERAS = [
 ];
 const MYTH = { name: 'Мифы и фольклор', c: '#946387' };
 function eraOfWeek(w){ return ERAS.find(e => w >= e.from && w <= e.to) || ERAS[0]; }
-function eraOf(x){ return (!x.author && /миф|Притча|Вавилон|Соломон|Илье Муромце/i.test(x.title)) ? MYTH : eraOfWeek(x.week); }
+function eraOf(x){ return (!x.author && /миф|Притча|Вавилон|Соломон|Илье Муромце/i.test(x.title)) ? MYTH : eraOfWeek(x.ow || x.week); }
+/* эпоха недели курса: по первому уроку недели (в сжатом плане номера недель другие) */
+function eraOfUnit(n){ const w = WEEKS[n - 1]; return eraOfWeek(w && w[0] ? w[0].ow : n); }
 function eraBadge(e){ return `<span class="era" style="--c:${e.c}">${esc(e.name)}</span>`; }
 function stream(){ return store.stream || ''; }
 function weekFor(st){
   const S = CONFIG.streams[st]; if (!S) return CONFIG.currentWeek;
+  const c = compressWeekAt(st, nowKZ().getTime());
+  if (c) return Math.min(Math.max(c.week, 1), WEEKS.length);
   const diff = Math.floor((Date.now() - new Date(S.monday + 'T00:00:00').getTime()) / 6048e5);
   return Math.min(Math.max(diff < 0 ? S.before : S.week + diff, 1), WEEKS.length);
 }
 function curWeek(){ return weekFor(stream()); }
+/* каникулы: неделя без новых тем (28.12-3.01) */
+function offWeek(){ const c = compressWeekAt(stream(), nowKZ().getTime()); return !!(c && c.off); }
 function weekNames(w){ const out = []; w.forEach(x => { const t = x.author ? x.author.trim().split(/\s+/).pop() : x.title.replace(/\s*\(.*$/, '').split(':')[0]; if (!out.includes(t)) out.push(t); }); return out.join(', '); }
 function setStream(s){ store.stream = s; persist(); push(); route(); }
+/* сменился поток: недели курса у потоков разные, поэтому сайт собирается заново */
+function streamReload(){
+  if ((store.stream || '') === WEEKS_ST) return false;
+  try { const t = +sessionStorage.getItem('dlReload') || 0; if (Date.now() - t < 10000) return false; sessionStorage.setItem('dlReload', Date.now()); } catch (e) { return false; }
+  persist(); setTimeout(() => location.reload(), 400); return true;
+}
 
 /* ---------- звуки и вибрация ---------- */
 let AC = null;
@@ -345,20 +365,20 @@ function coursePassed(id){
   const S = CONFIG.streams[stream()]; if (!S || !S.catchup) return false;
   const x = ALL.find(a => a.id === id); if (!x) return false;
   const cw = curWeek(); if (x.week < cw) return true; if (x.week > cw) return false;
-  const i = WEEKS[cw - 1].filter(a => a.id && byId(a.id)).findIndex(a => a.id === id), wd = (nowKZ().getDay() + 6) % 7;
-  return i >= 0 && Math.min(i, 4) < wd;
+  if (offWeek()) return true;
+  return x.day < (nowKZ().getDay() + 6) % 7;
 }
 function pathDone(id, td){ return lessonDone(id) || !!(td[id + ':notes'] && td[id + ':test']) || coursePassed(id); }
 function renderHome(){
   document.body.classList.remove('duo-test', 'ent-on');
   const td = tgDone(), cw = curWeek();
-  /* тема дня: уроки недели потока идут пн-пт по одному, как в плане бота; в выходные первая незаконченная */
+  /* тема дня: темы недели потока идут пн-пт по одной (в теме бывает 2-3 урока сайта), как в плане бота; в выходные и на каникулах первая незаконченная */
   const wkIds = READY_ORDER.filter(x => x.week === cw), wd = (nowKZ().getDay() + 6) % 7;
-  const todayL = wd < 5 ? wkIds.find((x, i) => Math.min(i, 4) === wd) : null;
+  const todayL = wd < 5 && !offWeek() ? (wkIds.find(x => x.day === wd && !pathDone(x.id, td)) || wkIds.find(x => x.day === wd)) : null;
   const cur = todayL || wkIds.find(x => !pathDone(x.id, td)) || READY_ORDER.find(x => x.week >= cw && !pathDone(x.id, td)) || READY_ORDER.find(x => !pathDone(x.id, td)) || READY_ORDER[0];
   let k = 0;
   const units = WEEKS.map((w, wi) => {
-    const n = wi + 1, e = eraOfWeek(n);
+    const n = wi + 1, e = eraOfUnit(n);
     const nodes = w.map(x => {
       const L = x.id && byId(x.id), off = OFFS[k++ % OFFS.length];
       const done = L && pathDone(L.id, td), isCur = cur && L && cur.id === L.id;
@@ -369,7 +389,7 @@ function renderHome(){
         ${isCur ? `<div class="startbub">${todayL ? 'СЕГОДНЯ' : 'НАЧАТЬ'}</div>` : ''}
         <button class="node${done ? ' done' : ''}${isCur ? ' cur' : ''}${part ? ' part' : ''}" style="--c:${eraOf(x).c}" data-id="${L ? L.id : ''}" aria-label="${esc(x.title)}">${icon}</button>
         <div class="pop" hidden>
-          <p class="pl">Неделя ${n} · урок ${x.num}</p>
+          <p class="pl">Неделя ${n} · ${DAYN[x.day] || ''}</p>
           <b>${esc(L ? L.title : x.title)}</b><span>${esc(L ? L.author : x.author)}</span>
           ${L ? `<div class="popbtns">
             <a href="#/lesson/${L.id}/notes" class="${p.notes ? 'ok' : ''}">📖 Конспект ${p.notes ? '✓' : '+10'}</a>
@@ -381,10 +401,10 @@ function renderHome(){
     const cs = chestState(n), coff = OFFS[k % OFFS.length];
     const chest = weekReady(n).length ? `<div class="nodewrap chestwrap" style="transform:translateX(${coff}px)"><button class="chest ${cs}" data-w="${n}" aria-label="Сундучок недели ${n}">${chestSvg(cs === 'open')}</button></div>` : '';
     return `<section class="unit${n === cw ? ' curu' : ''}" id="w${n}" style="--c:${e.c}">
-      <div class="ubanner"><div><p>${esc(e.name)} · неделя ${n}</p><h3>${esc(weekNames(w))}</h3></div><button class="ubook" onclick="toggleWeek(${n})" aria-label="Список уроков недели">☰</button></div>
-      <div class="uweek" hidden>${w.map(x => { const L = x.id && byId(x.id); return `<a ${L ? `href="#/lesson/${L.id}"` : ''}>${x.num}. ${x.author ? '<b>' + esc(x.author) + '</b> ' : ''}${esc(x.title)}</a>`; }).join('')}</div>
+      <div class="ubanner"><div><p>${esc(e.name)} · неделя ${n}${weekStart(n) ? ' · ' + weekStart(n) : ''}</p><h3>${esc(weekNames(w))}</h3></div><button class="ubook" onclick="toggleWeek(${n})" aria-label="Список уроков недели">☰</button></div>
+      <div class="uweek" hidden>${w.map(x => { const L = x.id && byId(x.id); return `<a ${L ? `href="#/lesson/${L.id}"` : ''}>${DAYN[x.day] || x.num}. ${x.author ? '<b>' + esc(x.author) + '</b> ' : ''}${esc(x.title)}</a>`; }).join('')}</div>
       <div class="nodes">${nodes}${chest}</div>
-    </section>`;
+    </section>${weekBeforeOff(n) ? '<p class="muted" style="margin:18px 0;text-align:center;font-weight:700">🎄 Каникулы с 28 декабря по 3 января, новых тем нет</p>' : ''}`;
   }).join('');
   const tx = todayXp(), name = firstName(), sk = streak();
   const msg = !activeToday()
@@ -578,9 +598,9 @@ function renderLesson(id, tab){
   const x = ALL.find(a => a.id === id);
   const side = (WEEKS[L.week - 1] || []).map(x => {
     const R = x.id && byId(x.id);
-    if (!R) return `<div class="sidesoon"><span class="dot">${x.num}</span><span style="line-height:1.25">${esc(x.title)}<br><small>скоро</small></span></div>`;
+    if (!R) return `<div class="sidesoon"><span class="dot">${DAYN[x.day] || x.num}</span><span style="line-height:1.25">${esc(x.title)}<br><small>скоро</small></span></div>`;
     const ok = lessonDone(R.id);
-    return `<a href="#/lesson/${R.id}" class="${R.id === L.id ? 'cur' : ''}"><span class="dot${ok ? ' ok' : ''}">${ok ? '✓' : x.num}</span><span style="font-weight:600;line-height:1.25">${esc(R.title)}</span></a>`;
+    return `<a href="#/lesson/${R.id}" class="${R.id === L.id ? 'cur' : ''}"><span class="dot${ok ? ' ok' : ''}">${ok ? '✓' : (DAYN[x.day] || x.num)}</span><span style="font-weight:600;line-height:1.25">${esc(R.title)}</span></a>`;
   }).join('');
   const tabs = (M.video ? [['video', 'Видеоурок']] : []).concat([['notes', 'Конспект'], ['test', 'Тест']])
     .map(([k, t]) => `<a class="tab btn" role="tab" aria-selected="${k === tab}" href="#/lesson/${L.id}/${k}">${t}</a>`).join('');
@@ -591,7 +611,7 @@ function renderLesson(id, tab){
       <div class="card lhead">
         <div class="tape ${L.tape}" aria-hidden="true" style="top:-12px;right:36px;width:150px;transform:rotate(4deg)"></div>
         ${x ? '<div style="margin-bottom:8px">' + eraBadge(eraOf(x)) + '</div>' : ''}
-        <p class="label">Неделя ${L.week} · Урок ${L.num} · ${esc(L.author)}</p>
+        <p class="label">Неделя ${L.week} · ${esc(L.author)}</p>
         <h1 class="h1">${esc(L.title)}</h1>
         <p class="script" style="margin:2px 0 0;font-size:30px">${esc(L.subtitle)}</p>
         <div class="tabs" role="tablist">${tabs}</div>
