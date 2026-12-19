@@ -46,6 +46,10 @@ button{font-family:inherit;cursor:pointer}
 .opt.ok .bx{background:var(--ok);border-color:var(--ok)}
 .opt.no{border-color:var(--bad);background:var(--badbg)}
 .opt.no .bx{background:var(--bad);border-color:var(--bad)}
+.opt.miss{border-color:var(--ok);border-style:dashed;background:#fff}
+.opt.miss .bx{border-color:var(--ok)}
+.opt .tg{margin-left:auto;flex:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--okbg);color:var(--ok)}
+.opt.no .tg{background:#fff;color:var(--bad)}
 .opt .num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--burg);color:#fff;font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .opt .num.empty{background:transparent;border:2px dashed #D9C4BE}
 .mt{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -180,7 +184,12 @@ function taskHtml(i, n) {
     const multi = t.t === 'multi', sel = multi ? new Set(a || []) : new Set(a == null ? [] : [a]);
     const right = new Set(multi ? t.a : [t.a]);
     if (multi) hint = 'Можно выбрать несколько';
-    body = shuffled(t.o.length, R).map((k) => { const on = sel.has(k); let c = on ? 'on' : ''; if (lock) c = right.has(k) ? (on ? 'ok' : 'ok') : on ? 'no' : ''; if (lock && right.has(k) && !on) c = 'ok'; return `<button class="opt ${multi ? 'sq' : ''} ${c}" data-i="${i}" data-k="${k}" ${lock ? 'disabled' : ''}><span class="bx">${on || (lock && right.has(k)) ? '✓' : ''}</span>${esc(t.o[k])}</button>`; }).join('');
+    /* после сдачи: зелёный = отмечено верно, красный = отмечено зря, зелёный пунктир = верный вариант, который ученица не отметила */
+    body = shuffled(t.o.length, R).map((k) => { const on = sel.has(k), rt = right.has(k); let c = on ? 'on' : '', tag = '';
+      if (lock) { if (on && rt) c = 'ok'; else if (on) { c = 'no'; tag = multi ? 'лишнее' : 'твой ответ'; } else if (rt) { c = 'miss'; tag = multi ? 'не отмечено' : 'верный ответ'; } else c = ''; }
+      return `<button class="opt ${multi ? 'sq' : ''} ${c}" data-i="${i}" data-k="${k}" ${lock ? 'disabled' : ''}><span class="bx">${on ? '✓' : ''}</span>${esc(t.o[k])}${tag ? `<span class="tg">${tag}</span>` : ''}</button>`; }).join('');
+    if (lock && multi && score(i)[0] < 1) { const miss = t.a.filter((k) => !sel.has(k)).map((k) => t.o[k]), extra = [...sel].filter((k) => !right.has(k)).map((k) => t.o[k]);
+      fix = [miss.length ? 'Не отмечено: ' + esc(miss.join(', ')) + '.' : '', extra.length ? 'Лишнее: ' + esc(extra.join(', ')) + '.' : ''].filter(Boolean).join(' '); }
   } else if (t.t === 'tf' || t.t === 'gap') {
     const isTf = t.t === 'tf';
     body = t.s.map((s, k) => {
@@ -237,7 +246,7 @@ function render() {
       <p class="lbl">рабочая тетрадь сдана</p><div class="big">${r.pts}<span style="font-size:28px;color:var(--label)"> / ${D.max}</span></div>
       <span class="scrpt">${r.pts >= D.max * 0.8 ? 'умница, отличная работа!' : r.pts >= D.max * 0.5 ? 'хорошо, ошибки разберём ниже' : 'не страшно, посмотри разбор ошибок'}</span>
       <div style="align-self:stretch"><div class="bar"><i style="width:${Math.round((r.g / r.m) * 100)}%"></i></div><p class="small" style="margin:6px 0 0">верных ответов ${r.g} из ${r.m}</p></div>
-      <p class="small" style="margin:4px 0 0">Ниже правильные ответы на все задания.</p></div>`;
+      <p class="small" style="margin:4px 0 0">Ниже разбор: зелёным отмечены твои верные ответы, красным ошибки, зелёным пунктиром то, что нужно было выбрать.</p></div>`;
   } else {
     html += `<div class="card" style="display:flex;flex-direction:column;gap:6px"><p class="lbl">неделя ${D.week}</p><h1 class="ser" style="font-size:38px">Рабочая тетрадь</h1>
       <span class="scrpt">${name ? esc(name) + ', удачи!' : 'удачи, у тебя всё получится!'}</span>
