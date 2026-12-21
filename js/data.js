@@ -121,7 +121,7 @@ const LESSONS = [
   {"id":"kryzh","num":8,"title":"Крыжовник","author":"А. П. Чехов","sub":"рассказ","tape":"tape-dots","video":"https://youtu.be/U3ghiMCVwGE","qn":20,"max":29},
   {"id":"olyubvi","num":9,"title":"О любви","author":"А. П. Чехов","sub":"рассказ","tape":"tape-stripe","video":"https://youtu.be/E5S_q5HNHwA","qn":20,"max":29},
   {"id":"olesya","num":10,"title":"Олеся","author":"А. И. Куприн","sub":"повесть","tape":"tape-burg","video":"https://youtu.be/UdtvlG9Z9cs","qn":20,"max":29},
-  {"id":"braslet","num":11,"title":"Гранатовый браслет","author":"А. И. Куприн","sub":"повесть","tape":"tape-dots","video":"","qn":20,"max":29},
+  {"id":"braslet","num":11,"title":"Гранатовый браслет","author":"А. И. Куприн","sub":"повесть","tape":"tape-dots","video":"https://youtu.be/evMBt6eGay0","qn":20,"max":29},
   {"id":"bednye","num":12,"title":"Бедные люди","author":"Ф. М. Достоевский","sub":"роман в письмах","tape":"tape-stripe","video":"","qn":20,"max":29},
   {"id":"pin","num":13,"title":"Преступление и наказание","author":"Ф. М. Достоевский","sub":"роман","tape":"tape-burg","video":"","qn":20,"max":29},
   {"id":"bludny","num":14,"title":"Притча о блудном сыне","author":"Библия","sub":"евангельская притча (Евангелие от Луки, гл. 15)","tape":"tape-dots","video":"","qn":20,"max":29},
