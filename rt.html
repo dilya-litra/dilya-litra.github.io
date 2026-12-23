@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#FBF8F4">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="js/block.js?v=1"></script>
 <script src="js/data.js?v=28"></script>
 <script src="js/cloud.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -103,6 +104,7 @@ button{font-family:inherit;cursor:pointer}
 <body>
 <div id="app"></div>
 <script>
+if (window.DL_BLOCKED) throw new Error('blocked');
 /* ============ dilya.litra: рабочая тетрадь недели (rt.html?w=10) ============
    Задания лежат в data/rt/<неделя>.json. Типы: choice, multi, tf, match, order, gap, input.
    Проверка автоматическая, баллы пропорционально верным ответам (из max). */

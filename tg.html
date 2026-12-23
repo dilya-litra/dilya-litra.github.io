@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#FBF8F4">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="js/block.js?v=1"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Marck+Script&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -139,6 +140,7 @@ input.inp:focus{outline:none;border-color:#E8A6B0}
 <script src="js/panel.js"></script>
 <script src="js/cloud.js?v=1"></script>
 <script>
+if (window.DL_BLOCKED) throw new Error('blocked');
 /* ============ dilya.litra Mini App: короткая анкета и общий план потока ============ */
 const tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData !== undefined ? Telegram.WebApp : null;
 if (tg) { try { tg.ready(); tg.expand(); tg.disableVerticalSwipes && tg.disableVerticalSwipes(); tg.setHeaderColor && tg.setHeaderColor('#FBF8F4'); tg.setBackgroundColor && tg.setBackgroundColor('#FBF4EE'); } catch (e) {} }
