@@ -415,7 +415,7 @@ function weekDays() {
   return { sel, list: [...Array(7)].map((_, i) => addDays(m, i)) };
 }
 /* рабочая тетрадь недели (rt.html), сдать до субботы 12:00 */
-const RT_WEEKS = [1, 6, 7, 8, 9, 10, 11, 12, 13];
+const RT_WEEKS = [1, 2, 6, 7, 8, 9, 10, 11, 12, 13];
 function rtCard(w) {
   let d = null; try { d = (JSON.parse(localStorage.getItem('dilyaRT.v1.w' + w)) || {}).done; } catch (e) {}
   return `<a class="card" href="rt.html?w=${w}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:14px;text-decoration:none;margin-bottom:6px;${d ? '' : 'border-color:var(--burg)'}">
