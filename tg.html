@@ -416,6 +416,8 @@ function weekDays() {
 }
 /* рабочая тетрадь недели (rt.html), сдать до субботы 12:00 */
 const RT_WEEKS = [1, 2, 6, 7, 8, 9, 10, 11, 12, 13];
+/* РТ недели показываем в ту неделю потока, где пройдена последняя тема этой РТ (чтобы не было тем, которые ещё впереди) */
+function rtWeekOf(st, w) { let n = 0; cweeks(st).forEach((wk, i) => { if (wk.some((x) => x.ow === w)) n = i + 1; }); return n; }
 function rtCard(w) {
   let d = null; try { d = (JSON.parse(localStorage.getItem('dilyaRT.v1.w' + w)) || {}).done; } catch (e) {}
   return `<a class="card" href="rt.html?w=${w}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;margin-top:14px;text-decoration:none;margin-bottom:6px;${d ? '' : 'border-color:var(--burg)'}">
@@ -426,7 +428,7 @@ V.home = () => {
   const P = S.plan; const { sel, list } = weekDays();
   const wkey = dkey(list[0]); const wl = (P.weeks[wkey] || []);
   const wn = P.wnum[wkey] || 0, isOff = (P.off || []).includes(wkey);
-  const rts = [...new Set(weekItems(S.stream, wn).map((x) => x.ow))].filter((w) => RT_WEEKS.includes(w));
+  const rts = [...new Set(weekItems(S.stream, wn).map((x) => x.ow))].filter((w) => RT_WEEKS.includes(w) && rtWeekOf(S.stream, w) === wn);
   const tasks = dayTasks(sel);
   const dayId = (tasks[0] || '').split(':')[0];  // тема выбранного дня; в выходные первая незаконченная
   const cur = wl.includes(dayId) ? dayId : wl.find((id) => lessonState(id) !== 'done');
