@@ -75,7 +75,7 @@ const LESSONS = [
   {"id":"carevna","num":6,"title":"Сказка о мёртвой царевне","author":"А. С. Пушкин","sub":"и о семи богатырях","tape":"tape-stripe","video":"https://youtu.be/uOfrIYPJcjs","qn":20,"max":29},
   {"id":"ruslan","num":7,"title":"Руслан и Людмила","author":"А. С. Пушкин","sub":"поэма","tape":"tape-burg","video":"https://youtu.be/usQeCmygfnc","qn":20,"max":28},
   {"id":"smotritel","num":8,"title":"Станционный смотритель","author":"А. С. Пушкин","sub":"из «Повестей Белкина»","tape":"tape-stripe","video":"https://youtu.be/KQgKnedPtZs","qn":20,"max":28},
-  {"id":"dochka","num":9,"title":"Капитанская дочка","author":"А. С. Пушкин","sub":"исторический роман","tape":"tape-burg","video":"","qn":20,"max":29},
+  {"id":"dochka","num":9,"title":"Капитанская дочка","author":"А. С. Пушкин","sub":"исторический роман","tape":"tape-burg","video":"https://youtu.be/ZK69uxlPllQ","qn":20,"max":29},
   {"id":"cygany","num":10,"title":"Цыганы","author":"А. С. Пушкин","sub":"поэма","tape":"tape-dots","video":"https://youtu.be/GB5I8tEQI_A","qn":20,"max":29},
   {"id":"dama","num":11,"title":"Пиковая дама","author":"А. С. Пушкин","sub":"повесть","tape":"tape-stripe","video":"","qn":20,"max":29},
   {"id":"onegin","num":12,"title":"Евгений Онегин","author":"А. С. Пушкин","sub":"роман в стихах","tape":"tape-burg","video":"","qn":20,"max":29},
